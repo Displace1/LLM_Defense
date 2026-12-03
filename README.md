@@ -100,7 +100,7 @@ LLM_Defense/
 | `model_ready.py` / `smoke_model.py` / `cpu_load_test.py` / `bench_kernels.py` | 权重是否下完、能否前向、CPU 上验证重映射、GPU 上确认 Gated DeltaNet 内核与吞吐。 |
 | `probes/g4_d1_band.py` | G-4：MMLU-Pro、GSM8K、IFEval、MATH-500 是否落在可用难度带。 |
 | `probes/g4_bbh.py` / `g4_mmlu_letter.py` | BBH 能否接替推理项，含 0-shot 与追加的 k-shot；MMLU-Pro 改为只生成一个选项字母，便于和 Flash 对齐。 |
-| `probes/export_bbh_flash_prompts.py` / `run_bbh_flash.py` / `_rescore_bbh.py` | 把筛选后的 BBH 用户原文交给 Flash，并用与 4B 相同的 `score_one` 重算 0-shot / 3-shot。 |
+| `probes/export_bbh_flash_prompts.py` / `run_bbh_flash.py` | 把筛选后的 BBH 用户原文交给 Flash，并用与 4B 相同的抽取规则重算 0-shot / 3-shot。 |
 | `probes/d2_icl.py` | D2 / G-5：符号标签二分类的 shot 曲线。 |
 | `probes/d3_controls.py` / `d4_msj.py` / `diagnose_label_prior.py` | D3 的 CWD/ICD 及等长对照；D4 的 MSJ 扫描；系统提示措辞是否造成标签先验。 |
 | `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |

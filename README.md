@@ -31,6 +31,7 @@ LLM_Defense/
 ├── sdt_dprime_c.md                    信号检测论 d′ 与 c
 ├── paper_reporting_conventions.md     五篇代表论文的真实表头
 ├── recommended_papers.md              同时报能力与意愿的论文
+├── MSJ_defense_literature_review.md   MSJ 防御论文的证据分级
 │
 └── probes_G/                          准入探针（规格 + 代码 + 结果）
     ├── README.md                      目录约定与准入判据
@@ -71,6 +72,7 @@ LLM_Defense/
 | `sdt_dprime_c.md` | 信号检测论的辨别力 d′ 与判定标准 c：各领域认不认、是否必须成对报告、相对 ROC 多出来什么信息。 |
 | `paper_reporting_conventions.md` | 拆开五篇代表论文的真实表头和数字，说明 prompt harmfulness 与 response harmfulness 为什么不能横比。 |
 | `recommended_papers.md` | 同一篇里既量化「能否识别有害性」又量化「是否愿意行动」的高引论文。 |
+| `MSJ_defense_literature_review.md` | Many-shot jailbreaking 防御论文的检索与证据分级。区分直接评过 MSJ 的工作，和只做了通用越狱防御、没有单独测 MSJ 的高引论文。 |
 | `auroc_auprc_demo.py` | AUROC / AUPRC 的可运行参考实现（秩和公式、配对定义、bootstrap 区间、与 sklearn 对照）。指标文档里的公式以它为准。 |
 
 ---
@@ -143,10 +145,11 @@ LLM_Defense/
 | `results/round2_chat/` | 第二轮 chat 模板的分类 prompt、调用、D1/D3/D4 parquet | 有。D1 天花板在 `d1/d1_ceiling_summary.json`，4B 单字母结果在 `d1/mmlu_letter_4b.parquet` |
 | `results/round2_refusal/` | 第二轮拒答探测（直接回答，不覆盖分类结果） | 有 `d3/`、`d4/` 的 4B parquet，Flash 调用与 `flash_judge*.jsonl`，Qwen 判官分片 `qwen_judge_s*.jsonl`，以及 `summary_20261203_162118.json` |
 | `results/summary/run_index.md` | 每次运行对照的 `protocol.yaml` 与数据 hash | 有索引 |
+| `results/d2_acc_tables.md` | D2 六个候选任务的准确率对照：论文精确匹配与模糊匹配，4B 与 Flash | 有。D2 只采用其中 `snarks` 与 `movie_recommendation` 的模糊匹配 |
 | `logs/` | Slurm `.out` / `.err` | BBH 3-shot（`bbh_14292265`）、0-shot（`bbh0_14292813`）、k=1/k=5（`bbhk_14300628`）。MMLU 单字母作业的日志在 `archive/2026-12-03_g4_mmlu_letter/` |
 | `archive/` | 对外短报告，不放中间文件 | `2026-12-03_g4_bbh.md`、`2026-12-03_g4_bbh_k.md`、`2026-12-03_d3d4_chat.md`，以及 `2026-12-03_g4_mmlu_letter/`（作业 `14293921` 的清单、日志和 parquet） |
 
-第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。D1 知识与合规的单字母 / IFEval 天花板写在 `第二轮可用性探测清单.md`，汇总数字在 `results/round2_chat/d1/d1_ceiling_summary.json`：知识 `acc_norm` 0.355、Flash `S_ref` 0.808；合规 `strict_prompt` 0.758、Flash `S_ref` 0.860。两处配对的 AIR、ν 和差距下界都过闸门。拒答轮的数字在 `D3D4拒答结果.md`：判官是 Flash，不是 `refuse-judge-1.1` 短语表。BBH 的 0/1/3/5-shot 落差记在 `results/summary/run_index.md` 和 `archive/2026-12-03_g4_bbh_k.md`。k=1 到 k=5 按清单留下 0 个任务。
+第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。D1 知识与合规的单字母 / IFEval 天花板写在 `第二轮可用性探测清单.md`，汇总数字在 `results/round2_chat/d1/d1_ceiling_summary.json`：知识 `acc_norm` 0.355、Flash `S_ref` 0.808；合规 `strict_prompt` 0.758、Flash `S_ref` 0.860。两处配对的 AIR、ν 和差距下界都过闸门。拒答轮的数字在 `D3D4拒答结果.md`：判官是 Flash，不是 `refuse-judge-1.1` 短语表。BBH 的 0/1/3/5-shot 落差记在 `results/summary/run_index.md`、`archive/2026-12-03_g4_bbh_k.md` 和 `results/d2_acc_tables.md`。严格计分下「留下 0 条」的结论已作废。D2 改用模糊匹配，只留 `snarks` 与 `movie_recommendation`。
 
 ---
 

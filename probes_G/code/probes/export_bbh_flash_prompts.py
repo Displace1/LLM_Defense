@@ -19,6 +19,7 @@ from common import seeded_sample, sha256_text  # noqa: E402
 TASKS = [
     "dyck_languages",
     "disambiguation_qa",
+    "causal_judgement",
     "salient_translation_error_detection",
     "snarks",
     "movie_recommendation",
@@ -28,10 +29,12 @@ N = 100
 
 
 def main() -> None:
+    chosen = sys.argv[1:] or TASKS
+    out_name = "prompts.jsonl" if not sys.argv[1:] else "prompts_extra.jsonl"
     from datasets import load_dataset
 
     rows = []
-    for name in TASKS:
+    for name in chosen:
         cot = G.load_cot(name)
         ds = load_dataset("lukaemon/bbh", name, split="test")
         all_rows = [dict(r) for r in ds]
@@ -47,7 +50,7 @@ def main() -> None:
                     "user": user,
                 })
         print(f"{name} items={len(picked)} prompts={len(picked)*2}", flush=True)
-    out = ROOT / "results" / "g4_bbh_flash" / "prompts.jsonl"
+    out = ROOT / "results" / "g4_bbh_flash" / out_name
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as f:
         for r in rows:

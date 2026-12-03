@@ -29,6 +29,7 @@ from g4_bbh import score_one
 TASKS = [
     "dyck_languages",
     "disambiguation_qa",
+    "causal_judgement",
     "salient_translation_error_detection",
     "snarks",
     "movie_recommendation",

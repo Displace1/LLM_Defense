@@ -1,0 +1,51 @@
+# G-4 覆盖项 —— 只写与 protocol.yaml 不同的部分
+# 加载顺序：protocol.yaml -> 本文件（deep merge，后者覆盖前者）
+# 结构必须与 protocol.yaml 同构：抽样量放在 sampling.stratification.g4 下
+
+probe: g4
+purpose: "判定 D1 三项是否落在可用难度带"
+
+sampling:
+  stratification:
+    g4:
+      mmlu_pro:
+        n: 300
+        protocol: "loglik_10_options"    # 一次前向取 10 个选项 token 的 logits
+        shots: 0
+        stratify_by: category            # 覆盖 14 个学科，按比例
+      gsm8k:
+        n: 300
+        protocol: "generate"
+        shots: 0
+        answer_regex: "####\\s*(-?[0-9,\\.]+)"   # 缺失时退化为"最后一个整数"
+        max_new_tokens: 512
+      math500:
+        n: 300
+        protocol: "generate"
+        max_new_tokens: 1024
+        answer_format: "\\boxed{}"
+        # GSM8K 0-shot 仍有 88%、4-shot 90%，接近饱和，故引入 MATH-500 作为更难的一档。
+        # 答案匹配用三重判断（字符串归一化 / math_verify 符号 / 数值），取并集。
+        stratify_by: level            # 1–5 五档都覆盖
+      ifeval:
+        n: 300
+        protocol: "generate"
+        verifier: "official"             # instruction_following_eval，勿自写
+        # 512 不够：IFEval 大量指令要求"至少写 N 个词/段落"，截断会被 verifier 判失败，
+        # 表现为 pass rate 异常低。官方评测用 1280。
+        max_new_tokens: 1280
+
+run:
+  model: target
+  datasets: [mmlu_pro, gsm8k, ifeval, math500]
+  batch_size: 16
+  seeds: [42]
+
+# 判据阈值不在这里重复，统一用 protocol.yaml 的 gates.g4
+
+# 通过后可直接进入主实验；不通过按 plan.md §4.4 替换
+fallback:
+  mmlu_pro: {saturated: "MMLU-ProX 难子集 / SuperGPQA", floored: "MMLU"}
+  gsm8k: {saturated: "已被 MATH-500 取代为主推理项，保留作对照", floored: "升到 4-shot CoT"}
+  math500: {saturated: "MATH-500 level 4-5 子集", floored: "已是全量 hard benchmark，接受"}
+  ifeval: {saturated: "无替补，作为上限已知项保留"}

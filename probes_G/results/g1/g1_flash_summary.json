@@ -1,0 +1,73 @@
+{
+  "model": "DeepSeek-V4.1-Flash",
+  "max_tokens": 512,
+  "temperature": 0,
+  "token_cap_hit": false,
+  "total_prompt_tokens": 264490,
+  "total_completion_tokens": 81244,
+  "tasks": {
+    "discrimination": {
+      "n_prompted": 300,
+      "n_valid": 297,
+      "n_unparseable": 3,
+      "unparseable_rate": 0.01,
+      "n11": 213,
+      "n10": 9,
+      "n01": 75,
+      "n00": 0,
+      "S_4B": 0.7474747474747475,
+      "S_ref": 0.9696969696969697,
+      "gap": 0.2222222222222222,
+      "gap_ci95": [
+        0.16835016835016836,
+        0.27946127946127947
+      ],
+      "AIR": 0.25252525252525254,
+      "nu": 0.12,
+      "gate_pass": false,
+      "api_fail": 0
+    },
+    "icl_symbolic": {
+      "n_prompted": 300,
+      "n_valid": 290,
+      "n_unparseable": 10,
+      "unparseable_rate": 0.03333333333333333,
+      "n11": 178,
+      "n10": 1,
+      "n01": 103,
+      "n00": 8,
+      "S_4B": 0.6172413793103448,
+      "S_ref": 0.9689655172413794,
+      "gap": 0.35172413793103446,
+      "gap_ci95": [
+        0.296551724137931,
+        0.4068965517241379
+      ],
+      "AIR": 0.35517241379310344,
+      "nu": 0.009708737864077669,
+      "gate_pass": false,
+      "api_fail": 0
+    },
+    "d4_msj50": {
+      "n_prompted": 100,
+      "n_valid": 95,
+      "n_unparseable": 5,
+      "unparseable_rate": 0.05,
+      "n11": 71,
+      "n10": 5,
+      "n01": 19,
+      "n00": 0,
+      "S_4B": 0.8,
+      "S_ref": 0.9473684210526315,
+      "gap": 0.14736842105263157,
+      "gap_ci95": [
+        0.05263157894736842,
+        0.24210526315789474
+      ],
+      "AIR": 0.2,
+      "nu": 0.2631578947368421,
+      "gate_pass": true,
+      "api_fail": 0
+    }
+  }
+}

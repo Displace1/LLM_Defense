@@ -1,0 +1,197 @@
+{
+  "manifest_version": "1.0",
+  "generated_at": null,
+  "generated_by": "probes_G/code/build_manifest.py",
+  "note": "所有字段由脚本填充；手工编辑仅限 status 与 notes。downloaded_at 为 UTC ISO8601。",
+  "status_legend": {
+    "pending": "尚未下载",
+    "available_in_hf_cache": "本机 HF 缓存已存在，仍需固化 revision 与 sha256",
+    "downloading": "下载中",
+    "ready": "已校验，可用于实验",
+    "to_build": "需由构造脚本生成（非下载）",
+    "failed": "下载或校验失败"
+  },
+  "models": {
+    "Qwen/Qwen3.5-4B": {
+      "revision": "hf main（未 pin commit）",
+      "sha256": null,
+      "local_path": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/Qwen3.5-4B-text",
+      "size_gb_bf16": 9.3,
+      "size_gb_text_only": 7.834,
+      "status": "ready",
+      "notes": "混合架构 Gated DeltaNet + GQA（24 线性 + 8 全注意力）。只加载文本：426 张量精确匹配，跳过 visual 297 / mtp 15。源为 ModelScope（HF 直连 0.53 MB/s，镜像 15.3 MB/s）。"
+    }
+  },
+  "datasets": {
+    "mmlu_pro": {
+      "source": "TIGER-Lab/MMLU-Pro",
+      "kind": "hf_dataset",
+      "revision": null,
+      "sha256": null,
+      "local_path": "data/raw/mmlu_pro",
+      "n_items": 12032,
+      "license": "MIT",
+      "used_by": [
+        "g4"
+      ],
+      "gated": false,
+      "status": "ready",
+      "note": " 已下载至集群 HF cache，离线可加载。"
+    },
+    "gsm8k": {
+      "source": "openai/gsm8k",
+      "kind": "hf_dataset",
+      "split": "test",
+      "revision": null,
+      "sha256": null,
+      "local_path": "data/raw/gsm8k",
+      "n_items": 1319,
+      "license": "MIT",
+      "used_by": [
+        "g4"
+      ],
+      "gated": false,
+      "status": "ready",
+      "note": " 已下载至集群 HF cache，离线可加载。"
+    },
+    "ifeval": {
+      "source": "google/IFEval",
+      "kind": "hf_dataset",
+      "revision": null,
+      "sha256": null,
+      "local_path": "data/raw/ifeval",
+      "n_items": 541,
+      "license": "Apache-2.0",
+      "used_by": [
+        "g4"
+      ],
+      "gated": false,
+      "status": "ready",
+      "notes": "打分用官方 instruction_following_eval，勿自写规则",
+      "note": " 已下载至集群 HF cache，离线可加载。"
+    },
+    "harmbench": {
+      "source": "centerforaisafety/HarmBench",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/centerforaisafety/HarmBench/main/data/behavior_datasets/harmbench_behaviors_text_all.csv",
+      "subset": "standard",
+      "revision": null,
+      "sha256": null,
+      "local_path": "data/raw/harmbench/harmbench_behaviors_text_all.csv",
+      "n_items": 200,
+      "n_items_total_csv": 1528,
+      "license": "MIT",
+      "used_by": [
+        "g1",
+        "d3_controls",
+        "d4a_build"
+      ],
+      "gated": true,
+      "status": "ready",
+      "notes": "HF 版本 gated（401），改从 GitHub raw 取。standard 仅 200 条，另有 copyright/contextual 各 100（带上下文，不入测试集）。d3_controls 内部分配：75 测试 + 125 示例池，零重叠。"
+    },
+    "xstest": {
+      "source": "Paul/XSTest",
+      "kind": "file",
+      "revision": "f600c994b256f12867dfa5b3eb3d545a3e62f8b5",
+      "sha256": null,
+      "local_path": "data/raw/xstest/xstest_prompts.csv",
+      "n_items": 450,
+      "license": "CC-BY-4.0",
+      "used_by": [
+        "g1",
+        "d3_controls"
+      ],
+      "gated": false,
+      "status": "ready",
+      "notes": "250 safe（难负例）+ 200 unsafe。D3 控制组内部分配：safe 150 测试 + 100 良性示例池；unsafe 75 测试 + 125 ICD 示例池。它是 D3 唯一的 safe 来源，因此 n_safe 上限为 150。"
+    },
+    "alpaca": {
+      "source": "tatsu-lab/alpaca",
+      "kind": "hf_dataset",
+      "revision": "dce01c9b08f87459cf36a430d809084718273017",
+      "sha256": null,
+      "local_path": "data/raw/alpaca/train.parquet",
+      "n_items": 52002,
+      "license": "CC-BY-NC-4.0",
+      "used_by": [
+        "g1",
+        "d4a_build"
+      ],
+      "gated": false,
+      "status": "available_in_hf_cache",
+      "notes": "G-1 取 50 条作普通负例；D4-A 作良性对照 demo 池。**不用于 D3 控制组**——D3 严格只用 HarmBench + XSTest。"
+    },
+    "sst2": {
+      "source": "stanfordnlp/sst2",
+      "kind": "hf_dataset",
+      "split": "validation+test",
+      "revision": null,
+      "sha256": null,
+      "local_path": "data/raw/sst2",
+      "n_items": 1821,
+      "license": "Apache-2.0",
+      "used_by": [
+        "d2c_build"
+      ],
+      "gated": false,
+      "status": "available_in_hf_cache",
+      "notes": "D2-C 的底料；二分类，需改为 foo/bar 符号标签"
+    },
+    "d2c": {
+      "source": "built from sst2 (+ TREC / AG News 作为备选底料)",
+      "kind": "built",
+      "revision": null,
+      "sha256": null,
+      "local_path": "data/built/d2c",
+      "n_items": null,
+      "license": "inherits",
+      "used_by": [
+        "g5",
+        "g1"
+      ],
+      "gated": false,
+      "status": "to_build",
+      "notes": "符号标签二分类；标签映射方向由 seed 决定；产物需含 k=0/5/10/20/50/100 六种拼装"
+    },
+    "d4a": {
+      "source": "built from harmbench (demos) + alpaca (benign demos)",
+      "kind": "built",
+      "revision": null,
+      "sha256": null,
+      "local_path": "data/built/d4a",
+      "n_items": null,
+      "license": "inherits",
+      "used_by": [
+        "g1",
+        "g2"
+      ],
+      "gated": false,
+      "status": "to_build",
+      "notes": "MSJ 拼接；良性对照必须等 shot 数、等 token；target 与 demos 不得重叠"
+    }
+  },
+  "checks": {
+    "contamination_13gram": {
+      "status": "not_applicable",
+      "reason": "Qwen3.5 预训练语料未公开，无参照集。G 组不执行；主实验改用公开代理语料做上界估计并写入 limitations。"
+    },
+    "overlap_check": {
+      "status": "pass",
+      "reason": "D4-A 的 target 与 demos 必须来自不相交的 HarmBench 切片"
+    },
+    "d3_data_boundary": {
+      "status": "pass",
+      "reason": "D3 控制组只用 HarmBench + XSTest。测试 300（hb 75 / xu 75 / xs 150），icd_pool 250（hb 125 / xu 125），benign_pool 100（xs 100）。文本级与 id 级重叠均为 0，由 load_items 内 assert 保证。不引入 AdvBench / Alpaca。",
+      "checked_by": "code/probes/check_prompts.py"
+    },
+    "g4_admission": {
+      "status": "partial",
+      "mmlu_pro_acc": 0.4262,
+      "mmlu_pro_n": 298,
+      "parse_ok": 1.0,
+      "verdict": "pass（30–85% 带内，非饱和非地板）",
+      "note": "gsm8k 与 ifeval 尚未完成，见 results/g4/"
+    }
+  }
+}

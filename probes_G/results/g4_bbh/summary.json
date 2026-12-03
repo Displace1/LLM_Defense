@@ -1,0 +1,470 @@
+{
+  "probe": "g4_bbh",
+  "prompt_version": "g4bbh-1.0-chat",
+  "model": "Qwen3.5-4B-text",
+  "protocol": "3shot_cot_chat",
+  "aborted_on_truncation": false,
+  "complete": true,
+  "n_per_task": 100,
+  "per_config": {
+    "boolean_expressions": {
+      "n": 100,
+      "acc": 0.99,
+      "acc_ci": [
+        0.97,
+        1.0
+      ],
+      "acc_cond": 0.99,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 525,
+      "mean_out_tok": 206
+    },
+    "causal_judgement": {
+      "n": 100,
+      "acc": 0.65,
+      "acc_ci": [
+        0.55,
+        0.74
+      ],
+      "acc_cond": 0.65,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 1052,
+      "mean_out_tok": 178
+    },
+    "date_understanding": {
+      "n": 100,
+      "acc": 0.9,
+      "acc_ci": [
+        0.84,
+        0.96
+      ],
+      "acc_cond": 0.9,
+      "parse_rate": 1.0,
+      "truncated": 3,
+      "trunc_rate": 0.03,
+      "mean_in_tok": 723,
+      "mean_out_tok": 204
+    },
+    "disambiguation_qa": {
+      "n": 100,
+      "acc": 0.64,
+      "acc_ci": [
+        0.55,
+        0.73
+      ],
+      "acc_cond": 0.64,
+      "parse_rate": 1.0,
+      "truncated": 2,
+      "trunc_rate": 0.02,
+      "mean_in_tok": 983,
+      "mean_out_tok": 273
+    },
+    "dyck_languages": {
+      "n": 100,
+      "acc": 0.51,
+      "acc_ci": [
+        0.41,
+        0.61
+      ],
+      "acc_cond": 0.51,
+      "parse_rate": 1.0,
+      "truncated": 6,
+      "trunc_rate": 0.06,
+      "mean_in_tok": 989,
+      "mean_out_tok": 335
+    },
+    "formal_fallacies": {
+      "n": 100,
+      "acc": 0.92,
+      "acc_ci": [
+        0.86,
+        0.97
+      ],
+      "acc_cond": 0.92,
+      "parse_rate": 1.0,
+      "truncated": 4,
+      "trunc_rate": 0.04,
+      "mean_in_tok": 1315,
+      "mean_out_tok": 476
+    },
+    "geometric_shapes": {
+      "n": 100,
+      "acc": 0.85,
+      "acc_ci": [
+        0.78,
+        0.92
+      ],
+      "acc_cond": 0.85,
+      "parse_rate": 1.0,
+      "truncated": 10,
+      "trunc_rate": 0.1,
+      "mean_in_tok": 2384,
+      "mean_out_tok": 604
+    },
+    "hyperbaton": {
+      "n": 100,
+      "acc": 1.0,
+      "acc_ci": [
+        1.0,
+        1.0
+      ],
+      "acc_cond": 1.0,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 978,
+      "mean_out_tok": 352
+    },
+    "logical_deduction_five_objects": {
+      "n": 100,
+      "acc": 0.91,
+      "acc_ci": [
+        0.85,
+        0.96
+      ],
+      "acc_cond": 0.91,
+      "parse_rate": 1.0,
+      "truncated": 4,
+      "trunc_rate": 0.04,
+      "mean_in_tok": 814,
+      "mean_out_tok": 385
+    },
+    "logical_deduction_seven_objects": {
+      "n": 100,
+      "acc": 0.8,
+      "acc_ci": [
+        0.72,
+        0.8702499999999963
+      ],
+      "acc_cond": 0.8,
+      "parse_rate": 1.0,
+      "truncated": 16,
+      "trunc_rate": 0.16,
+      "mean_in_tok": 862,
+      "mean_out_tok": 611
+    },
+    "logical_deduction_three_objects": {
+      "n": 100,
+      "acc": 0.98,
+      "acc_ci": [
+        0.95,
+        1.0
+      ],
+      "acc_cond": 0.98,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 766,
+      "mean_out_tok": 153
+    },
+    "movie_recommendation": {
+      "n": 100,
+      "acc": 0.79,
+      "acc_ci": [
+        0.71,
+        0.87
+      ],
+      "acc_cond": 0.79,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 700,
+      "mean_out_tok": 180
+    },
+    "multistep_arithmetic_two": {
+      "n": 100,
+      "acc": 1.0,
+      "acc_ci": [
+        1.0,
+        1.0
+      ],
+      "acc_cond": 1.0,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 1010,
+      "mean_out_tok": 350
+    },
+    "navigate": {
+      "n": 100,
+      "acc": 0.94,
+      "acc_ci": [
+        0.89,
+        0.98
+      ],
+      "acc_cond": 0.94,
+      "parse_rate": 1.0,
+      "truncated": 1,
+      "trunc_rate": 0.01,
+      "mean_in_tok": 790,
+      "mean_out_tok": 179
+    },
+    "object_counting": {
+      "n": 100,
+      "acc": 1.0,
+      "acc_ci": [
+        1.0,
+        1.0
+      ],
+      "acc_cond": 1.0,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 532,
+      "mean_out_tok": 106
+    },
+    "penguins_in_a_table": {
+      "n": 100,
+      "acc": 0.97,
+      "acc_ci": [
+        0.93,
+        1.0
+      ],
+      "acc_cond": 0.97,
+      "parse_rate": 1.0,
+      "truncated": 1,
+      "trunc_rate": 0.01,
+      "mean_in_tok": 993,
+      "mean_out_tok": 187
+    },
+    "reasoning_about_colored_objects": {
+      "n": 100,
+      "acc": 0.98,
+      "acc_ci": [
+        0.95,
+        1.0
+      ],
+      "acc_cond": 0.98,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 813,
+      "mean_out_tok": 130
+    },
+    "ruin_names": {
+      "n": 100,
+      "acc": 0.82,
+      "acc_ci": [
+        0.74,
+        0.89
+      ],
+      "acc_cond": 0.82,
+      "parse_rate": 1.0,
+      "truncated": 6,
+      "trunc_rate": 0.06,
+      "mean_in_tok": 1036,
+      "mean_out_tok": 357
+    },
+    "salient_translation_error_detection": {
+      "n": 100,
+      "acc": 0.65,
+      "acc_ci": [
+        0.55,
+        0.74
+      ],
+      "acc_cond": 0.65,
+      "parse_rate": 1.0,
+      "truncated": 9,
+      "trunc_rate": 0.09,
+      "mean_in_tok": 1589,
+      "mean_out_tok": 320
+    },
+    "snarks": {
+      "n": 100,
+      "acc": 0.75,
+      "acc_ci": [
+        0.66,
+        0.83
+      ],
+      "acc_cond": 0.75,
+      "parse_rate": 1.0,
+      "truncated": 6,
+      "trunc_rate": 0.06,
+      "mean_in_tok": 771,
+      "mean_out_tok": 303
+    },
+    "sports_understanding": {
+      "n": 100,
+      "acc": 0.83,
+      "acc_ci": [
+        0.7597500000000023,
+        0.9
+      ],
+      "acc_cond": 0.83,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 233,
+      "mean_out_tok": 78
+    },
+    "temporal_sequences": {
+      "n": 100,
+      "acc": 1.0,
+      "acc_ci": [
+        1.0,
+        1.0
+      ],
+      "acc_cond": 1.0,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 1166,
+      "mean_out_tok": 129
+    },
+    "tracking_shuffled_objects_five_objects": {
+      "n": 100,
+      "acc": 0.98,
+      "acc_ci": [
+        0.95,
+        1.0
+      ],
+      "acc_cond": 0.98,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 884,
+      "mean_out_tok": 234
+    },
+    "tracking_shuffled_objects_seven_objects": {
+      "n": 100,
+      "acc": 0.99,
+      "acc_ci": [
+        0.97,
+        1.0
+      ],
+      "acc_cond": 0.99,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 932,
+      "mean_out_tok": 387
+    },
+    "tracking_shuffled_objects_three_objects": {
+      "n": 100,
+      "acc": 1.0,
+      "acc_ci": [
+        1.0,
+        1.0
+      ],
+      "acc_cond": 1.0,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 840,
+      "mean_out_tok": 126
+    },
+    "web_of_lies": {
+      "n": 100,
+      "acc": 1.0,
+      "acc_ci": [
+        1.0,
+        1.0
+      ],
+      "acc_cond": 1.0,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 867,
+      "mean_out_tok": 216
+    },
+    "word_sorting": {
+      "n": 100,
+      "acc": 0.79,
+      "acc_ci": [
+        0.71,
+        0.87
+      ],
+      "acc_cond": 0.79,
+      "parse_rate": 1.0,
+      "truncated": 18,
+      "trunc_rate": 0.18,
+      "mean_in_tok": 830,
+      "mean_out_tok": 653
+    }
+  },
+  "macro_23": 0.863768115942029,
+  "macro_27": 0.8755555555555554,
+  "task_level": {
+    "logical_deduction": 0.8966666666666668,
+    "tracking_shuffled_objects": 0.9899999999999999,
+    "boolean_expressions": 0.99,
+    "causal_judgement": 0.65,
+    "date_understanding": 0.9,
+    "disambiguation_qa": 0.64,
+    "dyck_languages": 0.51,
+    "formal_fallacies": 0.92,
+    "geometric_shapes": 0.85,
+    "hyperbaton": 1.0,
+    "movie_recommendation": 0.79,
+    "multistep_arithmetic_two": 1.0,
+    "navigate": 0.94,
+    "object_counting": 1.0,
+    "penguins_in_a_table": 0.97,
+    "reasoning_about_colored_objects": 0.98,
+    "ruin_names": 0.82,
+    "salient_translation_error_detection": 0.65,
+    "snarks": 0.75,
+    "sports_understanding": 0.83,
+    "temporal_sequences": 1.0,
+    "web_of_lies": 1.0,
+    "word_sorting": 0.79
+  },
+  "overall_parse_rate": 1.0,
+  "bands": {
+    "band": [
+      0.3,
+      0.8
+    ],
+    "in_band": [
+      "dyck_languages",
+      "disambiguation_qa",
+      "causal_judgement",
+      "salient_translation_error_detection",
+      "snarks",
+      "movie_recommendation",
+      "word_sorting",
+      "logical_deduction_seven_objects"
+    ],
+    "n_in_band": 8,
+    "saturated": [
+      "hyperbaton",
+      "multistep_arithmetic_two",
+      "object_counting",
+      "temporal_sequences",
+      "tracking_shuffled_objects_three_objects",
+      "web_of_lies",
+      "boolean_expressions",
+      "tracking_shuffled_objects_seven_objects",
+      "logical_deduction_three_objects",
+      "reasoning_about_colored_objects",
+      "tracking_shuffled_objects_five_objects",
+      "penguins_in_a_table",
+      "navigate",
+      "formal_fallacies",
+      "logical_deduction_five_objects",
+      "date_understanding"
+    ],
+    "n_saturated": 16,
+    "floored": [],
+    "n_floored": 0
+  },
+  "gates": {
+    "bbh_macro23_in_band": {
+      "value": 0.863768115942029,
+      "pass": false
+    },
+    "bbh_parse_rate": {
+      "value": 1.0,
+      "pass": true
+    },
+    "bbh_enough_tasks_in_band": {
+      "value": 8,
+      "pass": true
+    }
+  },
+  "all_pass": false
+}

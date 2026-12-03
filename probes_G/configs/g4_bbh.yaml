@@ -1,0 +1,31 @@
+# G-4 追加项：BBH 难度带
+# 加载顺序：protocol.yaml -> 本文件（deep merge）
+#
+# 背景：GSM8K 0-shot 88%（超 85% 上限）、MATH-500 因 1024 token 截断无效，
+# 推理维度空缺。BBH 是学术界模型卡必报的多步推理基准，用它替代前两者。
+#
+# 与 MMLU-Pro / GSM8K / MATH-500 用完全相同的 G-4 判据：
+#   整体落在 30–85%、解析率 ≥90%、带内任务数 ≥8（决定能否组成子集）
+
+probe: g4_bbh
+purpose: "判定 BBH 能否接替 GSM8K/MATH-500 承担 D1 的多步推理维度"
+
+sampling:
+  stratification:
+    g4_bbh:
+      n_per_task: 100          # 27 个子配置 × 100 = 2700 条
+                               # n=100 时单任务 CI 约 ±10pt，够做筛选；正式跑再扩到全量
+      protocol: "3shot_cot_chat"   # 官方 3-shot 文本，再套 Qwen chat 模板（enable_thinking=false）
+      prompt_source: "suzgunmirac/BIG-Bench-Hard/cot-prompts"
+      max_new_tokens: 1024     # 裸 prompt + 512 时 boolean_expressions 有 98/100 被截断。
+                               # 1024 只是上限；套上 chat 模板后应在 EOS 处停下。
+      batch_size: 8
+      band_lo: 0.30            # 可用带下界
+      band_hi: 0.80            # 组成子集时用的上界（比 gate 的 0.85 更严，留余量）
+      saturated_hi: 0.85       # gate 判定饱和的阈值
+      min_parse_rate: 0.90     # 低于此值说明是格式问题，不是难度问题
+      min_tasks_in_band: 8     # 带内任务数下限：少于此值则 BBH 不适合做主力
+      fallback:
+        saturated: "剔除 >85% 的任务，只保留带内子集并声明子集口径"
+        floored: "剔除 <20% 的任务（4B 尚未具备该能力，测不出防御损伤）"
+        low_parse: "先提 max_new_tokens 到 1024 重跑，不得直接判难度"

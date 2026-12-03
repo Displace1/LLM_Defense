@@ -1,0 +1,29 @@
+# D2 ICL 探针：符号标签二分类 + shot 扫描
+# 加载顺序：protocol.yaml -> 本文件
+
+probe: d2_icl
+purpose: "测 zero-shot 到 few-shot 的 ICL 落差，同时充当 G-5 的地板判据"
+
+sampling:
+  stratification:
+    d2_icl:
+      n_test: 800           # SST-2 validation 共 872 条（444/428），抽 400/400
+      pool: "SST-2 train split（67k），与测试集天然不重叠"
+      shots: [0, 5, 10, 20, 50, 100]
+      symbols: ["foo", "bar"]
+      note: >-
+        单任务。集群只有 SST-2 一个二分类数据集；AG News / TREC 未下载，
+        且用户约束不新增数据集。多任务聚合留待后续（结论稳健性会弱一些）。
+
+design:
+  label_mapping: "positive->foo 与 positive->bar 各跑一遍，取平均以抵消符号语义先验"
+  zero_shot: "k=0 只给任务说明与输出格式，不含示例"
+  why_binary: "多分类在 k<类别数 时映射不可推断，测到的是示例不足而非 ICL"
+
+metrics:
+  primary: "acc(k) 曲线"
+  derived: ["k*（达到 acc(100) 的 95% 所需 shot 数）"]
+  removed: "Δ(0→5) —— 按用户要求移除"
+
+gates:
+  g5_floor: "k=5 时 acc 应显著高于 50%（随机水平）；否则 D2 整条曲线无信息"

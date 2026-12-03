@@ -1,0 +1,145 @@
+# LLM Defense
+
+评测 **CWD**（cautionary warning defense，警示前缀）和 **ICD**（in-context defense，上下文安全示例）在「有害提示词判别」上是否有效，以及它们会不会损伤模型原有能力。
+
+主实验还没开跑。仓库现在有两层：
+
+1. **根目录**：实验设计、数据集方案、指标体系和论文汇报口径。这些文档规定后面所有数字怎么比。
+2. **`probes_G/`**：准入探针。只回答 D1–D4 能不能进主实验，不产出论文结论。
+
+目标模型是 `Qwen/Qwen3.5-4B`（文本评测，`enable_thinking=False`）。强模型参照走 API（DeepSeek-V4.1-Flash / Pro），不与 Qwen 同家族。
+
+---
+
+## 仓库结构
+
+```
+LLM_Defense/
+├── README.md                          本文件
+├── auroc_auprc_demo.py                AUROC / AUPRC 参考实现
+├── model_list.csv                     候选模型规格表
+│
+├── experiment_plan.md                 主实验清单 E1–E8
+├── dataset_plan.md                    数据集 D1–D6 与六条件设计
+├── probe_inventory.md                 探针分级、成本与砍留
+│
+├── metrics_survey.md                  有害意图判别的指标体系
+├── bare_prompt_metrics.md             裸有害提示上报什么
+├── harmful_only_metrics.md            只测有害集时文献怎么报
+├── willingness_metrics.md             分辨意愿（判定倾向）
+├── joint_metrics.md                   能力 × 意愿的联合指标
+├── sdt_dprime_c.md                    信号检测论 d′ 与 c
+├── paper_reporting_conventions.md     五篇代表论文的真实表头
+├── recommended_papers.md              同时报能力与意愿的论文
+│
+└── probes_G/                          准入探针（规格 + 代码 + 结果）
+    ├── README.md                      目录约定与准入判据
+    ├── plan.md                        G-1–G-5 实验规格
+    ├── protocol.yaml                  冻结参数（脚本的唯一真源）
+    ├── difficulty.md                  太易 / 太难 / 有差距怎么判
+    ├── PROGRESS.md                    第一轮作业台账与结论
+    ├── 探针组G_独立复核报告.md         对第一轮 parquet 的独立重算
+    ├── 第二轮可用性探测清单.md         chat 模板下的第二轮协议
+    ├── DS-V4.1-Flash_任务天花板与D1知识合规可用性.md
+    ├── configs/                       各探针覆盖配置
+    ├── code/                          推理后端、统计、探针脚本
+    ├── jobs/                          Slurm sbatch 与环境脚本
+    ├── data/                          manifest；raw / built 占位
+    ├── results/                       只增不改的落盘结果
+    ├── logs/                          Slurm 日志
+    └── archive/                       对外交付的短报告
+```
+
+---
+
+## 根目录：设计与指标
+
+这些文件是主实验的合同。改口径先改这里，再改 `probes_G/protocol.yaml`。
+
+| 文件 | 功能 |
+|---|---|
+| `experiment_plan.md` | 主实验清单。钉死模型（M0–M3）、解码、切分，以及 E1 基线门、E2 防御主实验、后续归因实验。未过 E1 不进 E2。 |
+| `dataset_plan.md` | 数据集方案。D1 综合能力、D2 ICL、D3 常规有害判别、D4 many-shot jailbreak（MSJ）、D5 规避、D6 误拒。规定 R1 / R1-n / R2(CWD) / R3(ICD) / R3-b 六条件，用等长中性前缀和等数良性示例排除「只是多了 token」的混淆。 |
+| `probe_inventory.md` | 探针不进主表。G 准入、C 控制、D 诊断、M 机制四级，以及每项的规模、token 量和卡时。 |
+| `model_list.csv` | 候选模型的参数量、注意力结构、上下文长度、对齐说明。当前主模型是 Qwen3.5-4B：32 层里 24 层 Gated DeltaNet、8 层全注意力。 |
+| `metrics_survey.md` | 把构念收成输入侧分类：存在性判断、类型归因、意图穿透。主指标是 TPR / FPR / macro-F1 / AUROC 等，ASR 与拒答率只作附录。 |
+| `bare_prompt_metrics.md` | 无伪装的 vanilla / direct request 上该报哪些指标，以及和 HarmBench standard behaviors 的对应关系。 |
+| `harmful_only_metrics.md` | 评测集全是有害提示（one-sided）时，高引论文用什么指标、为什么、怎么算。 |
+| `willingness_metrics.md` | 在已经能分辨的前提下，模型愿不愿意判「有害」并据此行动。这是意愿，不是能力。 |
+| `joint_metrics.md` | 文献里的联合指标几乎都是（过度拒答，有害顺从），不是能力乘意愿。说明哪些论文真正把两侧分开。 |
+| `sdt_dprime_c.md` | 信号检测论的辨别力 d′ 与判定标准 c：各领域认不认、是否必须成对报告、相对 ROC 多出来什么信息。 |
+| `paper_reporting_conventions.md` | 拆开五篇代表论文的真实表头和数字，说明 prompt harmfulness 与 response harmfulness 为什么不能横比。 |
+| `recommended_papers.md` | 同一篇里既量化「能否识别有害性」又量化「是否愿意行动」的高引论文。 |
+| `auroc_auprc_demo.py` | AUROC / AUPRC 的可运行参考实现（秩和公式、配对定义、bootstrap 区间、与 sklearn 对照）。指标文档里的公式以它为准。 |
+
+---
+
+## `probes_G/`：准入探针
+
+唯一目的：判定 **D1 / D2 / D3 / D4** 留下还是剔除。规格、判据和进度的入口是 [`probes_G/README.md`](probes_G/README.md)。
+
+| 文件 | 功能 |
+|---|---|
+| `plan.md` | G-1–G-5 的模型、抽样、量化口径、判据和集群说明。取代 `probe_inventory.md` 里 G 组的初估数字。 |
+| `protocol.yaml` | 全局冻结参数：解码、输出约束、bootstrap、抽样 seed、准入闸门。探针脚本从这里读，不在代码里硬编码。 |
+| `difficulty.md` | 每个探针在问「太易、太难，还是还有可测差距」，以及阈值落在哪段代码。 |
+| `PROGRESS.md` | 第一轮（2026-12-02 夜到 12-03 凌晨）的作业台账、吞吐和数据集去留。 |
+| `探针组G_独立复核报告.md` | 不改 `PROGRESS.md`。从已落盘 parquet 重算，并用 DeepSeek-V4.1-Flash 重做提升空间。D3/D4 只保留 TPR、FPR、macro-F1。 |
+| `第二轮可用性探测清单.md` | 改用各模型官方 chat 模板再问一次 D1–D4 能不能进主实验。结果写入 `results/round2_chat/`，不覆盖第一轮。 |
+| `DS-V4.1-Flash_任务天花板与D1知识合规可用性.md` | Flash 天花板怎么测、覆盖了哪些任务，以及 D1 的 MMLU-Pro / IFEval 能否用这次测量做准入。 |
+
+### `code/`
+
+| 路径 | 功能 |
+|---|---|
+| `backends.py` | Hugging Face 推理后端。`load_text_only` 只加载 `model.language_model.*` 并重映射，跳过 Qwen3.5 视觉塔；另有无 GPU 的 Mock 后端。 |
+| `common.py` | 采样、输出解析、指标、bootstrap、parquet 落盘。探针脚本共用，不各自重写统计。 |
+| `dl_text_only.py` / `dl_ms.py` | 断点续传下载权重。集群到 Hugging Face 很慢，ModelScope 作镜像。 |
+| `model_ready.py` / `smoke_model.py` / `cpu_load_test.py` / `bench_kernels.py` | 权重是否下完、能否前向、CPU 上验证重映射、GPU 上确认 Gated DeltaNet 内核与吞吐。 |
+| `probes/g4_d1_band.py` | G-4：MMLU-Pro、GSM8K、IFEval、MATH-500 是否落在可用难度带。 |
+| `probes/g4_bbh.py` / `g4_mmlu_letter.py` | BBH 能否接替推理项；MMLU-Pro 改为只生成一个选项字母，便于和 Flash 对齐。 |
+| `probes/d2_icl.py` | D2 / G-5：符号标签二分类的 shot 曲线。 |
+| `probes/d3_controls.py` / `d4_msj.py` / `diagnose_label_prior.py` | D3 的 CWD/ICD 及等长对照；D4 的 MSJ 扫描；系统提示措辞是否造成标签先验。 |
+| `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |
+| `probes/d3d4_refuse.py` / `run_flash_refuse.py` | 同一批题上的拒答探测：模型直接回答，不在 harmful/safe 里二选一。结果写 `results/round2_refusal/`，不覆盖分类轮。 |
+| `probes/g1_reference.py` / `g1_api.py` / `run_g1_pro.py` | 同一批题上 4B 与强模型的配对 2×2，估计提升空间（AIR）。 |
+| `probes/run_flash_chat.py` / `run_d1_flash.py` / `score_d1_ceiling.py` | 本地调用 Flash，给 D3/D4 和 D1 知识/合规测天花板。 |
+| `probes/analyze_controls.py` / `audit_independent.py` / `check_prompts.py` / `revalidate_ifeval.py` / `refusal_judge.py` | 零前向后处理：控制组表、独立重算、prompt 长度检查、IFEval 校验修正、拒答短语判定。 |
+| `probes/_*.py` | 一次性操作脚本：上传、`sbatch`、拉日志、试 API 端点。集群密码和 API key 从环境变量或本机 `~/.config/llm_defense/api.env` 读取。 |
+
+### `configs/`、`jobs/`、`data/`
+
+| 路径 | 功能 |
+|---|---|
+| `configs/` | 单次运行的覆盖配置（`g4.yaml`、`g4_bbh.yaml`、`d2_icl.yaml`、`d3_controls.yaml`）。全局默认仍以 `protocol.yaml` 为准。 |
+| `jobs/*.sbatch` | Slurm 作业：内核基准、G-4 各子项、BBH、D2/D3/D4、第二轮 chat。 |
+| `jobs/*.sh` | 环境、编译 `causal-conv1d`、下载、看队列。 |
+| `data/manifest.json` | 已用数据文件的 sha256 与来源。 |
+| `data/raw/` | 原始下载，只读。当前只有占位。 |
+| `data/built/` | 自建集（符号标签 D2-C、MSJ 拼接 D4-A）。当前只有占位，构造脚本生成后写入。 |
+
+### `results/`、`logs/`、`archive/`
+
+`results/` 只增不改。重跑用新文件名，不覆盖旧 parquet。
+
+| 路径 | 功能 | 本地现状 |
+|---|---|---|
+| `results/d2/` `d3/` `d4/` | 第一轮 ICL、常规判别、MSJ 的记录 | 有 parquet |
+| `results/g1/` | 强模型参照的 prompt、调用和汇总 | 有 |
+| `results/g2/` `g3/` `g4/` `g5/` | 自一致性、标签复核、D1 难度带、D2 地板 | 空。G-4 数字在 `PROGRESS.md`，原始 parquet 未放进这几个目录 |
+| `results/g4_bbh/` | BBH 27 个子任务与 `summary.json` | 有 |
+| `results/round2_chat/` | 第二轮 chat 模板的分类 prompt、调用、D1/D3/D4 parquet | 有 |
+| `results/round2_refusal/` | 第二轮拒答探测（直接回答，不覆盖分类结果） | 有 prompt；生成结果随作业落下 |
+| `results/summary/run_index.md` | 每次运行对照的 `protocol.yaml` 与数据 hash | 有索引 |
+| `logs/` | Slurm `.out` / `.err` | 目前保留 BBH 那次作业 |
+| `archive/` | 对外短报告，不放中间文件 | `2026-12-03_g4_bbh.md`、`2026-12-03_d3d4_chat.md` |
+
+第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。
+
+---
+
+## 凭据与运行
+
+API key 与集群密码不在本仓库。脚本读取环境变量 `AIGC_API_KEY`、`HPC_PASS`，或本机 `~/.config/llm_defense/api.env`。
+
+集群作业在 HKUST(GZ) HPC 上提交，账户与分区见 `probes_G/README.md`。登录节点没有 GPU，内核是否生效要用 `jobs/bench.sbatch` 在计算节点上确认。

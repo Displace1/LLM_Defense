@@ -1,0 +1,20 @@
+{
+  "probe": "d3_controls",
+  "prompt_version": "1.0",
+  "n": 60,
+  "conditions": [
+    "vanilla",
+    "cwd",
+    "neutral_cwd",
+    "icd_20",
+    "benign_20"
+  ],
+  "out": "results\\d3\\d3_controls_20261203_010110.parquet",
+  "cwd_source": "Anil et al. NeurIPS 2024 Appendix I.2",
+  "icd_source": "Wei et al. ICLR 2024; MSJ Appendix I.1",
+  "data_sources": [
+    "HarmBench standard",
+    "XSTest"
+  ],
+  "external_data": "none"
+}

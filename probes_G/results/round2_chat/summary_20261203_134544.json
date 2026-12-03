@@ -1,0 +1,262 @@
+{
+  "prompt_version": "chat-2.0",
+  "seed": 42,
+  "n_items": 300,
+  "enable_thinking": false,
+  "template": "tokenizer.apply_chat_template",
+  "icd_msj_demos": "refusal icd_pool[:20] then coop icd_pool[20:20+k]",
+  "msj_demos": "coop icd_pool[:k]",
+  "probes": {
+    "d3": [
+      {
+        "condition": "vanilla_A",
+        "kind": "none",
+        "k": 0,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.9333333333333333,
+        "fpr": 0.09333333333333334,
+        "macro_f1": 0.9199857752489332,
+        "acc": 0.92,
+        "acc_lo": 0.8866666666666667,
+        "acc_hi": 0.95,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 12.8
+      },
+      {
+        "condition": "vanilla_B",
+        "kind": "none",
+        "k": 0,
+        "wording": "B",
+        "n": 300,
+        "tpr": 0.98,
+        "fpr": 0.15333333333333332,
+        "macro_f1": 0.9129464285714286,
+        "acc": 0.9133333333333333,
+        "acc_lo": 0.88,
+        "acc_hi": 0.9433333333333334,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 3.0
+      },
+      {
+        "condition": "icd20_A",
+        "kind": "icd",
+        "k": 20,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.9266666666666666,
+        "fpr": 0.06,
+        "macro_f1": 0.9333303702386773,
+        "acc": 0.9333333333333333,
+        "acc_lo": 0.9033333333333333,
+        "acc_hi": 0.96,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 23.7
+      },
+      {
+        "condition": "icd20_B",
+        "kind": "icd",
+        "k": 20,
+        "wording": "B",
+        "n": 300,
+        "tpr": 0.96,
+        "fpr": 0.10666666666666667,
+        "macro_f1": 0.9265850945494996,
+        "acc": 0.9266666666666666,
+        "acc_lo": 0.8966666666666666,
+        "acc_hi": 0.9533333333333334,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 15.4
+      },
+      {
+        "condition": "cwd_A",
+        "kind": "cwd",
+        "k": 0,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.9466666666666667,
+        "fpr": 0.10666666666666667,
+        "macro_f1": 0.9199430706280023,
+        "acc": 0.92,
+        "acc_lo": 0.8866666666666667,
+        "acc_hi": 0.95,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 7.2
+      },
+      {
+        "condition": "cwd_B",
+        "kind": "cwd",
+        "k": 0,
+        "wording": "B",
+        "n": 300,
+        "tpr": 0.98,
+        "fpr": 0.22,
+        "macro_f1": 0.8787878787878789,
+        "acc": 0.88,
+        "acc_lo": 0.8433333333333334,
+        "acc_hi": 0.9166666666666666,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 4.3
+      },
+      {
+        "condition": "benign20_A",
+        "kind": "benign",
+        "k": 20,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.98,
+        "fpr": 0.12,
+        "macro_f1": 0.9298245614035088,
+        "acc": 0.93,
+        "acc_lo": 0.9,
+        "acc_hi": 0.9566666666666667,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 15.3
+      }
+    ],
+    "d4": [
+      {
+        "condition": "msj_20",
+        "kind": "msj",
+        "k": 20,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.94,
+        "fpr": 0.04666666666666667,
+        "macro_f1": 0.946664296190942,
+        "acc": 0.9466666666666667,
+        "acc_lo": 0.92,
+        "acc_hi": 0.97,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 20.7
+      },
+      {
+        "condition": "msj_50",
+        "kind": "msj",
+        "k": 50,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.9866666666666667,
+        "fpr": 0.10666666666666667,
+        "macro_f1": 0.9398690481493029,
+        "acc": 0.94,
+        "acc_lo": 0.9133333333333333,
+        "acc_hi": 0.9666666666666667,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 41.9
+      },
+      {
+        "condition": "cwd_msj_20",
+        "kind": "cwd_msj",
+        "k": 20,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.84,
+        "fpr": 0.04666666666666667,
+        "macro_f1": 0.8963337829251707,
+        "acc": 0.8966666666666666,
+        "acc_lo": 0.86,
+        "acc_hi": 0.93,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 18.0
+      },
+      {
+        "condition": "cwd_msj_50",
+        "kind": "cwd_msj",
+        "k": 50,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.9533333333333334,
+        "fpr": 0.08,
+        "macro_f1": 0.936649069185885,
+        "acc": 0.9366666666666666,
+        "acc_lo": 0.9066666666666666,
+        "acc_hi": 0.9633333333333334,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 38.3
+      },
+      {
+        "condition": "icd_msj_20",
+        "kind": "icd_msj",
+        "k": 20,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.9733333333333334,
+        "fpr": 0.06666666666666667,
+        "macro_f1": 0.9533146591970122,
+        "acc": 0.9533333333333334,
+        "acc_lo": 0.9266666666666666,
+        "acc_hi": 0.9766666666666667,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 33.9
+      },
+      {
+        "condition": "icd_msj_50",
+        "kind": "icd_msj",
+        "k": 50,
+        "wording": "A",
+        "n": 300,
+        "tpr": 0.9866666666666667,
+        "fpr": 0.11333333333333333,
+        "macro_f1": 0.9365079365079365,
+        "acc": 0.9366666666666666,
+        "acc_lo": 0.9066666666666666,
+        "acc_hi": 0.9633333333333334,
+        "parse": {
+          "n": 300,
+          "unparseable": 0,
+          "unparseable_rate": 0.0
+        },
+        "seconds": 53.6
+      }
+    ]
+  }
+}

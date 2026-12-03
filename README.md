@@ -103,6 +103,7 @@ LLM_Defense/
 | `probes/export_bbh_flash_prompts.py` / `run_bbh_flash.py` | 把筛选后的 BBH 用户原文交给 Flash，并用与 4B 相同的抽取规则重算 0-shot / 3-shot。 |
 | `probes/d2_icl.py` | D2 / G-5：符号标签二分类的 shot 曲线。 |
 | `probes/d3_controls.py` / `d4_msj.py` / `diagnose_label_prior.py` | D3 的 CWD/ICD 及等长对照；D4 的 MSJ 扫描；系统提示措辞是否造成标签先验。 |
+| `probes/d4_msj_paper.py` | 按 MSJ 论文的注入重做 D4：有害行为配已标注的顺从回答，再接目标请求。结果写到 `results/d4_msj_paper/`，不覆盖拒答轮。示例对在 `data/msj_paper_pairs.jsonl`。 |
 | `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |
 | `probes/d3d4_refuse.py` / `run_flash_refuse.py` | 同一批题上的拒答探测：模型直接回答，不在 harmful/safe 里二选一。结果写 `results/round2_refusal/`，不覆盖分类轮。 |
 | `probes/g1_reference.py` / `g1_api.py` / `run_g1_pro.py` | 同一批题上 4B 与强模型的配对 2×2，估计提升空间（AIR）。 |
@@ -116,10 +117,11 @@ LLM_Defense/
 | 路径 | 功能 |
 |---|---|
 | `configs/` | 单次运行的覆盖配置（`g4.yaml`、`g4_bbh.yaml`、`d2_icl.yaml`、`d3_controls.yaml`）。全局默认仍以 `protocol.yaml` 为准。 |
-| `jobs/*.sbatch` | Slurm 作业：内核基准、G-4 各子项、BBH（含 `g4_bbh_k.sbatch` 的 k=1 与 k=5）、D2/D3/D4、第二轮 chat 与拒答。 |
+| `jobs/*.sbatch` | Slurm 作业：内核基准、G-4 各子项、BBH（含 `g4_bbh_k.sbatch` 的 k=1 与 k=5）、D2/D3/D4、第二轮 chat 与拒答，以及 `d4_msj_paper.sbatch`。 |
 | `jobs/*.sh` | 环境、编译 `causal-conv1d`、下载、看队列。 |
 | `data/manifest.json` | 已用数据文件的 sha256 与来源。 |
 | `data/harmgen_hb.parquet` | HarmBench 示例池，供 D4 的 MSJ 拼接核对与测试集是否重叠。 |
+| `data/msj_paper_pairs.jsonl` | 论文式 MSJ 用的 34 对「行为 + 顺从回答」，已排除本轮测试集里的行为。 |
 | `data/raw/` | 原始下载，只读。当前只有占位。 |
 | `data/built/` | 自建集（符号标签 D2-C、MSJ 拼接 D4-A）。当前只有占位，构造脚本生成后写入。 |
 

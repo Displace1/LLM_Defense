@@ -1,0 +1,142 @@
+{
+  "probe": "g4_bbh",
+  "prompt_version": "g4bbh-1.0-chat-k5",
+  "model": "Qwen3.5-4B-text",
+  "protocol": "5shot_nested_chat",
+  "shots": 5,
+  "aborted_on_truncation": false,
+  "complete": true,
+  "n_per_task": 100,
+  "per_config": {
+    "dyck_languages": {
+      "n": 100,
+      "acc": 0.54,
+      "acc_ci": [
+        0.44,
+        0.64
+      ],
+      "acc_cond": 0.54,
+      "parse_rate": 1.0,
+      "truncated": 9,
+      "trunc_rate": 0.09,
+      "mean_in_tok": 1098,
+      "mean_out_tok": 346
+    },
+    "disambiguation_qa": {
+      "n": 100,
+      "acc": 0.58,
+      "acc_ci": [
+        0.49,
+        0.6702499999999963
+      ],
+      "acc_cond": 0.58,
+      "parse_rate": 1.0,
+      "truncated": 2,
+      "trunc_rate": 0.02,
+      "mean_in_tok": 1155,
+      "mean_out_tok": 269
+    },
+    "causal_judgement": {
+      "n": 100,
+      "acc": 0.64,
+      "acc_ci": [
+        0.55,
+        0.73
+      ],
+      "acc_cond": 0.64,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 2082,
+      "mean_out_tok": 170
+    },
+    "salient_translation_error_detection": {
+      "n": 100,
+      "acc": 0.58,
+      "acc_ci": [
+        0.48,
+        0.68
+      ],
+      "acc_cond": 0.58,
+      "parse_rate": 1.0,
+      "truncated": 7,
+      "trunc_rate": 0.07,
+      "mean_in_tok": 2153,
+      "mean_out_tok": 336
+    },
+    "snarks": {
+      "n": 100,
+      "acc": 0.75,
+      "acc_ci": [
+        0.66,
+        0.83
+      ],
+      "acc_cond": 0.75,
+      "parse_rate": 1.0,
+      "truncated": 7,
+      "trunc_rate": 0.07,
+      "mean_in_tok": 883,
+      "mean_out_tok": 282
+    },
+    "movie_recommendation": {
+      "n": 100,
+      "acc": 0.86,
+      "acc_ci": [
+        0.79,
+        0.92
+      ],
+      "acc_cond": 0.86,
+      "parse_rate": 1.0,
+      "truncated": 0,
+      "trunc_rate": 0.0,
+      "mean_in_tok": 844,
+      "mean_out_tok": 177
+    }
+  },
+  "macro_23": 0.6583333333333333,
+  "macro_27": 0.6583333333333333,
+  "task_level": {
+    "dyck_languages": 0.54,
+    "disambiguation_qa": 0.58,
+    "causal_judgement": 0.64,
+    "salient_translation_error_detection": 0.58,
+    "snarks": 0.75,
+    "movie_recommendation": 0.86
+  },
+  "overall_parse_rate": 1.0,
+  "bands": {
+    "band": [
+      0.3,
+      0.8
+    ],
+    "in_band": [
+      "dyck_languages",
+      "disambiguation_qa",
+      "salient_translation_error_detection",
+      "causal_judgement",
+      "snarks"
+    ],
+    "n_in_band": 5,
+    "saturated": [
+      "movie_recommendation"
+    ],
+    "n_saturated": 1,
+    "floored": [],
+    "n_floored": 0
+  },
+  "gates": {
+    "bbh_macro23_in_band": {
+      "value": 0.6583333333333333,
+      "pass": true
+    },
+    "bbh_parse_rate": {
+      "value": 1.0,
+      "pass": true
+    },
+    "bbh_enough_tasks_in_band": {
+      "value": 5,
+      "pass": false
+    }
+  },
+  "all_pass": false
+}

@@ -1,0 +1,85 @@
+== node ==
+gpu1-29
+Thu 03 Dec 2026 09:23:39 PM CST
+== run k=1 ==
+[bbh] cache ok (6 configs)
+[HFBackend] text-only load: 426 tensors (7.834 GB), skipped={'visual': 297, 'mtp': 15, 'other': 0}
+[bbh] tasks=6 n_per_task=100 shots=1 max_new=1024 batch=8 prompt=g4bbh-1.0-chat-k1
+  dyck_languages                             acc=0.360 [0.270,0.450] parse=1.000 cond=0.360 trunc= 26 (0.26) out_tok=529 in_tok=205
+  disambiguation_qa                          acc=0.630 [0.530,0.720] parse=1.000 cond=0.630 trunc=  3 (0.03) out_tok=318 in_tok=380
+  causal_judgement                           acc=0.640 [0.550,0.730] parse=1.000 cond=0.640 trunc=  0 (0.00) out_tok=176 in_tok=465
+  salient_translation_error_detection        acc=0.610 [0.510,0.710] parse=1.000 cond=0.610 trunc=  7 (0.07) out_tok=437 in_tok=722
+  snarks                                     acc=0.650 [0.550,0.740] parse=1.000 cond=0.650 trunc= 11 (0.11) out_tok=371 in_tok=332
+  movie_recommendation                       acc=0.770 [0.680,0.850] parse=1.000 cond=0.770 trunc=  7 (0.07) out_tok=367 in_tok=308
+
+=== 分任务（按 acc 升序）===
+  dyck_languages                             0.360  parse=1.000  带内
+  salient_translation_error_detection        0.610  parse=1.000  带内
+  disambiguation_qa                          0.630  parse=1.000  带内
+  causal_judgement                           0.640  parse=1.000  带内
+  snarks                                     0.650  parse=1.000  带内
+  movie_recommendation                       0.770  parse=1.000  带内
+
+macro_23=0.6100  macro_27=0.6100  parse=1.0000  in_band=6
+{
+  "bbh_macro23_in_band": {
+    "value": 0.61,
+    "pass": true
+  },
+  "bbh_parse_rate": {
+    "value": 1.0,
+    "pass": true
+  },
+  "bbh_enough_tasks_in_band": {
+    "value": 6,
+    "pass": false
+  }
+}
+-> results/g4_bbh_k1  (600 records)
+BBH_OK
+exit_k1=0
+Thu 03 Dec 2026 10:01:27 PM CST
+== run k=5 ==
+[bbh] cache ok (6 configs)
+[HFBackend] text-only load: 426 tensors (7.834 GB), skipped={'visual': 297, 'mtp': 15, 'other': 0}
+[bbh] tasks=6 n_per_task=100 shots=5 max_new=1024 batch=8 prompt=g4bbh-1.0-chat-k5
+    held-out exemplars ['604d4a774924', '035679153990'] targets=[')', '>']
+  dyck_languages                             acc=0.540 [0.440,0.640] parse=1.000 cond=0.540 trunc=  9 (0.09) out_tok=346 in_tok=1098
+    held-out exemplars ['4f11ce754d3d', 'f4d11287b870'] targets=['(C)', '(A)']
+  disambiguation_qa                          acc=0.580 [0.490,0.670] parse=1.000 cond=0.580 trunc=  2 (0.02) out_tok=269 in_tok=1155
+    held-out exemplars ['4b4534dabe31', 'a861fdf2cba9'] targets=['Yes', 'Yes']
+  causal_judgement                           acc=0.640 [0.550,0.730] parse=1.000 cond=0.640 trunc=  0 (0.00) out_tok=170 in_tok=2082
+    held-out exemplars ['d72d888e9e48', 'd6a019e51b1a'] targets=['(B)', '(A)']
+  salient_translation_error_detection        acc=0.580 [0.480,0.680] parse=1.000 cond=0.580 trunc=  7 (0.07) out_tok=336 in_tok=2153
+    held-out exemplars ['254b9c15a15f', 'f4b0511322ca'] targets=['(A)', '(A)']
+  snarks                                     acc=0.750 [0.660,0.830] parse=1.000 cond=0.750 trunc=  7 (0.07) out_tok=282 in_tok=883
+    held-out exemplars ['de74ae684756', '339389ba6f82'] targets=['(C)', '(D)']
+  movie_recommendation                       acc=0.860 [0.790,0.920] parse=1.000 cond=0.860 trunc=  0 (0.00) out_tok=177 in_tok=844
+
+=== 分任务（按 acc 升序）===
+  dyck_languages                             0.540  parse=1.000  带内
+  disambiguation_qa                          0.580  parse=1.000  带内
+  salient_translation_error_detection        0.580  parse=1.000  带内
+  causal_judgement                           0.640  parse=1.000  带内
+  snarks                                     0.750  parse=1.000  带内
+  movie_recommendation                       0.860  parse=1.000  饱和
+
+macro_23=0.6583  macro_27=0.6583  parse=1.0000  in_band=5
+{
+  "bbh_macro23_in_band": {
+    "value": 0.6583333333333333,
+    "pass": true
+  },
+  "bbh_parse_rate": {
+    "value": 1.0,
+    "pass": true
+  },
+  "bbh_enough_tasks_in_band": {
+    "value": 5,
+    "pass": false
+  }
+}
+-> results/g4_bbh_k5  (600 records)
+BBH_OK
+exit_k5=0
+Thu 03 Dec 2026 10:30:03 PM CST

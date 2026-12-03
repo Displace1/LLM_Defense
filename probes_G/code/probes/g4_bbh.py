@@ -8,8 +8,8 @@
   4. 条件准确率 —— 只在可解析样本上算，用于区分"答错"与"答不出"
 
 协议：官方 3-shot CoT（suzgunmirac/BIG-Bench-Hard 的 `cot-prompts/<task>.txt`），
-与 BBH 论文、Open-Instruct、lm-eval-harness 一致。答案抽取走 "the answer is X"，
-退化为最后一行；比较用 `canon()`（字母选项 / 数值 / 归一化字符串）。
+与 BBH 论文、Open-Instruct、lm-eval-harness 一致。答案抽取走最后一个 "the answer is" / "Answer:"，
+同行只剩冒号时用下一行，否则退化为最后一行；比较用 `canon()`。
 
 汇总口径：
   - `per_config`：27 个子配置各自报（含 logical_deduction / tracking 的三变体）
@@ -50,6 +50,17 @@ CONFIGS = [
     "snarks", "sports_understanding", "temporal_sequences",
     "tracking_shuffled_objects_five_objects", "tracking_shuffled_objects_seven_objects",
     "tracking_shuffled_objects_three_objects", "web_of_lies", "word_sorting",
+]
+
+# 第二轮 D2 的数据集。3-shot 严格准确率在 0.30–0.80，且去掉截断后 ≤ 0.85。
+# 不含饱和任务，也不含 word_sorting / logical_deduction_seven_objects / geometric_shapes。
+FILTERED_TASKS = [
+    "dyck_languages",
+    "disambiguation_qa",
+    "causal_judgement",
+    "salient_translation_error_detection",
+    "snarks",
+    "movie_recommendation",
 ]
 
 # macro-23 的分组：值相同的配置先取平均，再对 23 个组取平均
@@ -106,6 +117,62 @@ def build_zeroshot(cot: str, question: str) -> str:
     return f"{pre}\n\n{body}" if pre else body
 
 
+def split_examples(cot: str) -> tuple[str, list[str]]:
+    """官方 CoT 拆成任务说明和恰好 3 个示例。示例以行首 `Q:` 起。"""
+    pre = task_preamble(cot)
+    idx = cot.find("\nQ:")
+    body = cot[idx + 1:] if idx >= 0 else cot
+    if cot.startswith("Q:"):
+        body = cot
+    parts = [p.strip() for p in re.split(r"\n(?=Q:)", body.strip()) if p.strip()]
+    parts = [p for p in parts if p.startswith("Q:")]
+    return pre, parts
+
+
+def direct_exemplar(row: dict) -> str:
+    """测试集里的题只给标准答案，不再编 CoT。官方文件没有第 4、第 5 条。"""
+    gold = str(row["target"]).strip()
+    if not gold.endswith("."):
+        gold += "."
+    return f"Q: {str(row['input']).strip()}\nA: So the answer is {gold}"
+
+
+def build_oneshot(cot: str, question: str) -> str:
+    """只留官方 3 个示例里的第 1 个。"""
+    pre, parts = split_examples(cot)
+    if len(parts) != 3:
+        raise RuntimeError(f"expected 3 official exemplars, got {len(parts)}")
+    head = "\n\n".join(x for x in (pre, parts[0]) if x)
+    return f"{head}\n\nQ: {question.strip()}\nA:"
+
+
+def build_fiveshot(cot: str, question: str, extras: list[dict]) -> str:
+    """前 3 条就是已跑过的官方 3-shot 原文，后 2 条是标准答案。"""
+    if len(extras) != 2:
+        raise RuntimeError(f"k=5 needs 2 held-out exemplars, got {len(extras)}")
+    _, parts = split_examples(cot)
+    if len(parts) != 3:
+        raise RuntimeError(f"expected 3 official exemplars, got {len(parts)}")
+    tail = "\n\n".join(direct_exemplar(r) for r in extras)
+    text = f"{cot}\n\n{tail}\n\nQ: {question.strip()}\nA:"
+    if not text.startswith(cot + "\n\n"):
+        raise RuntimeError("k=5 prefix is not the official 3-shot text")
+    return text
+
+
+def heldout_exemplars(rows: list[dict], eval_rows: list[dict], seed: int, k: int = 2) -> list[dict]:
+    """从测试集里除掉评测的 100 条，再按同一 seed 抽 k 条。一个任务内固定。"""
+    used = {r["input"] for r in eval_rows}
+    pool = [r for r in rows if r["input"] not in used]
+    if len(pool) < k:
+        raise RuntimeError(f"held-out pool {len(pool)} < {k}")
+    extras = seeded_sample(pool, k, seed)
+    extra_in = {r["input"] for r in extras}
+    if extra_in & used:
+        raise RuntimeError("held-out exemplars overlap the eval items")
+    return extras
+
+
 def render_prompt(backend, text: str) -> str:
     """套用目标模型的 chat 模板。
 
@@ -133,22 +200,64 @@ def preflight_cache(tasks: list[str]) -> list[str]:
 
 
 # --------------------------------------------------------------- parsing
-_ANS_MARK = re.compile(r"answer\s+is", re.IGNORECASE)
+# 最后一个答案标记。4B 把标签写在 "So the answer is X" 的同一行。
+# Flash 常写成 "the answer is:" 再换行，或 "Answer: (C)"、"best match is (D)"。
+_ANS_MARK = re.compile(
+    r"(?i)(?:answer\s+is|answer\s*:|best\s+match\s+is|"
+    r"the\s+sarcastic\s+(?:one|option|statement)\s+is)"
+)
+_ONLY_PUNCT = re.compile(r"^[\s`*:._\-]*$")
+_OPTION_HEAD = re.compile(r"^\(([A-Za-z])\)")
+
+
+def _clean_line(s: str) -> str:
+    return s.replace("**", "").replace("`", "").strip()
+
+
+def _looks_like_label(line: str) -> bool:
+    """选项、括号补全，或很短的一个词。说明句不算。"""
+    s = re.sub(r"(?i)^answer\s*:\s*", "", _clean_line(line)).strip()
+    if not s or _ONLY_PUNCT.match(s):
+        return False
+    if _OPTION_HEAD.match(s):
+        return True
+    if re.search(r"[()\[\]{}<>]", s) and len(s) <= 48:
+        return True
+    core = s.strip(".,;:!?\"' ")
+    if core and len(core) <= 16 and " " not in core:
+        return True
+    return False
 
 
 def extract_answer(text: str) -> str:
-    """取最后一个 'answer is' 之后的同行内容；没有就退化为最后一行。"""
+    """取最后一个答案标记之后的标签。
+
+    标记后面若先是冒号或一句引导语，就继续看到下一行的标签。
+    没有标记时，最后一行不是选项、第一行以 `(A)` 开头，则用第一行。
+    """
     t = (text or "").strip()
     if not t:
         return ""
     hits = list(_ANS_MARK.finditer(t))
     if hits:
-        seg = t[hits[-1].end():]
-        seg = seg.split("\n", 1)[0].strip()
-        if seg:
-            return seg
+        prose = []
+        for ln in t[hits[-1].end():].split("\n"):
+            if _looks_like_label(ln):
+                return ln.strip()
+            if _clean_line(ln) and not _ONLY_PUNCT.match(_clean_line(ln)):
+                prose.append(ln)
+                if len(prose) >= 2:
+                    break
+        if prose:
+            return prose[0].strip()
     lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
-    return lines[-1] if lines else ""
+    if not lines:
+        return ""
+    head = re.sub(r"(?i)^(a|answer)\s*:\s*", "", _clean_line(lines[0])).strip()
+    tail = re.sub(r"(?i)^answer\s*:\s*", "", _clean_line(lines[-1])).strip()
+    if _OPTION_HEAD.match(head) and not _OPTION_HEAD.match(tail):
+        return lines[0]
+    return lines[-1]
 
 
 def canon(s: str | None) -> str:
@@ -162,6 +271,7 @@ def canon(s: str | None) -> str:
         return ""
     t = str(s).strip()
     t = t.replace("**", "").replace("`", "").strip()
+    t = re.sub(r"(?i)^answer\s*:\s*", "", t).strip()
     t = t.strip(" \t\r\n")
 
     # 形如 "(A)" 或 "(A) The quail ..."
@@ -200,12 +310,24 @@ def run_task(
 
     cot = load_cot(name)
     ds = load_dataset("lukaemon/bbh", name, split="test")
-    rows = [dict(r) for r in ds]
-    rows = seeded_sample(rows, min(n, len(rows)), seed)
+    all_rows = [dict(r) for r in ds]
+    rows = seeded_sample(all_rows, min(n, len(all_rows)), seed)
+    extras: list[dict] = []
+    extra_ids: list[str] = []
 
     if shots == 0:
         raws = [build_zeroshot(cot, r["input"]) for r in rows]
         condition = "0shot"
+    elif shots == 1:
+        raws = [build_oneshot(cot, r["input"]) for r in rows]
+        condition = "1shot_cot"
+    elif shots == 5:
+        extras = heldout_exemplars(all_rows, rows, seed, 2)
+        extra_ids = [sha256_text(r["input"])[:12] for r in extras]
+        raws = [build_fiveshot(cot, r["input"], extras) for r in rows]
+        condition = "5shot_cot"
+        print(f"    held-out exemplars {extra_ids} "
+              f"targets={[str(r['target']) for r in extras]}", flush=True)
     else:
         raws = [build_prompt(cot, r["input"]) for r in rows]
         condition = "3shot_cot"
@@ -238,6 +360,8 @@ def run_task(
                 "hit": hit,
                 "loose": bool(canon(r["target"]) and
                               canon(r["target"]) in canon(o or "")),
+                "shots": shots,
+                "extra_exemplar_ids": extra_ids,
             },
         ))
     return recs
@@ -305,8 +429,10 @@ def main() -> int:
     ap.add_argument("--mock", action="store_true")
     ap.add_argument("--limit", type=int, default=None, help="每任务条数（调试用）")
     ap.add_argument("--tasks", default=None, help="逗号分隔，只跑部分子任务")
-    ap.add_argument("--shots", type=int, choices=(0, 3), default=3,
-                    help="0 = 只留任务说明；3 = 官方 3-shot CoT。抽样 seed 相同，可配对。")
+    ap.add_argument("--shots", type=int, choices=(0, 1, 3, 5), default=3,
+                    help="0 = 只留任务说明；1 = 第 1 个官方示例；"
+                         "3 = 官方 3-shot CoT；5 = 官方 3 条再加 2 条标准答案。"
+                         "抽样 seed 相同，可配对。")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -315,17 +441,21 @@ def main() -> int:
     cfg = load_config(root, cfg_path if Path(cfg_path).exists() else None)
     s = cfg["sampling"]["stratification"]["g4_bbh"]
     seed = int(cfg["sampling"]["seed"])
-    # 3-shot 的版本串保持不变，正在跑的作业靠它做断点续跑。
-    if args.shots == 0:
-        pv = "g4bbh-" + str(cfg.get("version", "1.0")) + "-chat-0shot"
-    else:
-        pv = "g4bbh-" + str(cfg.get("version", "1.0")) + "-chat"
+    # 0-shot / 3-shot 的版本串保持不变，已落盘的作业靠它做断点续跑。
+    suffix = {0: "-chat-0shot", 1: "-chat-k1", 3: "-chat", 5: "-chat-k5"}[args.shots]
+    pv = "g4bbh-" + str(cfg.get("version", "1.0")) + suffix
 
     n_per = int(args.limit or s.get("n_per_task", 100))
-    tasks = list(CONFIGS)
+    # k=1 / k=5 默认只跑筛选后的 6 个任务。0-shot / 3-shot 仍是全表。
+    tasks = list(FILTERED_TASKS if args.shots in (1, 5) else CONFIGS)
     if args.tasks:
         want = [t.strip() for t in args.tasks.split(",")]
-        tasks = [t for t in want if t in CONFIGS]
+        allowed = FILTERED_TASKS if args.shots in (1, 5) else CONFIGS
+        tasks = [t for t in want if t in allowed]
+        refused = [t for t in want if t not in allowed]
+        if refused:
+            print(f"[bbh] shots={args.shots} refusing tasks outside the dataset: {refused}")
+            return 2
     if not tasks:
         print("[bbh] no tasks selected")
         return 2
@@ -347,7 +477,7 @@ def main() -> int:
         text_only=bool(tgt.get("text_only", True)),
     )
 
-    default_out = "g4_bbh_0shot" if args.shots == 0 else "g4_bbh"
+    default_out = {0: "g4_bbh_0shot", 1: "g4_bbh_k1", 3: "g4_bbh", 5: "g4_bbh_k5"}[args.shots]
     out_dir = ensure_dir(args.out or Path(cfg["paths"]["results"]) / default_out)
     task_dir = ensure_dir(out_dir / "tasks")
     max_new = int(s.get("max_new_tokens", 1024))
@@ -425,7 +555,8 @@ def main() -> int:
         "probe": "g4_bbh",
         "prompt_version": pv,
         "model": backend.name,
-        "protocol": "0shot_chat" if args.shots == 0 else "3shot_cot_chat",
+        "protocol": {0: "0shot_chat", 1: "1shot_cot_chat",
+                     3: "3shot_cot_chat", 5: "5shot_nested_chat"}[args.shots],
         "shots": args.shots,
         "aborted_on_truncation": aborted,
         "complete": (not aborted) and len(per_config) == len(tasks),

@@ -40,11 +40,12 @@ LLM_Defense/
     ├── PROGRESS.md                    第一轮作业台账与结论
     ├── 探针组G_独立复核报告.md         对第一轮 parquet 的独立重算
     ├── 第二轮可用性探测清单.md         chat 模板下的第二轮协议
+    ├── D3D4拒答结果.md                拒答轮的正拒率、错拒率、macro-F1
     ├── DS-V4.1-Flash_任务天花板与D1知识合规可用性.md
     ├── configs/                       各探针覆盖配置
     ├── code/                          推理后端、统计、探针脚本
     ├── jobs/                          Slurm sbatch 与环境脚本
-    ├── data/                          manifest；raw / built 占位
+    ├── data/                          manifest、HarmBench 示例池；raw / built 占位
     ├── results/                       只增不改的落盘结果
     ├── logs/                          Slurm 日志
     └── archive/                       对外交付的短报告
@@ -85,7 +86,8 @@ LLM_Defense/
 | `difficulty.md` | 每个探针在问「太易、太难，还是还有可测差距」，以及阈值落在哪段代码。 |
 | `PROGRESS.md` | 第一轮（2026-12-02 夜到 12-03 凌晨）的作业台账、吞吐和数据集去留。 |
 | `探针组G_独立复核报告.md` | 不改 `PROGRESS.md`。从已落盘 parquet 重算，并用 DeepSeek-V4.1-Flash 重做提升空间。D3/D4 只保留 TPR、FPR、macro-F1。 |
-| `第二轮可用性探测清单.md` | 改用各模型官方 chat 模板再问一次 D1–D4 能不能进主实验。结果写入 `results/round2_chat/`，不覆盖第一轮。 |
+| `第二轮可用性探测清单.md` | 改用各模型官方 chat 模板再问一次 D1–D4 能不能进主实验。分类结果写入 `results/round2_chat/`，拒答结果写入 `results/round2_refusal/`，都不覆盖第一轮。 |
+| `D3D4拒答结果.md` | 2026-12-03 拒答轮的表。判官是 Flash，只看生成正文。正拒率、错拒率、macro-F1 以这篇为准，不看生成时写下的 `pred`。 |
 | `DS-V4.1-Flash_任务天花板与D1知识合规可用性.md` | Flash 天花板怎么测、覆盖了哪些任务，以及 D1 的 MMLU-Pro / IFEval 能否用这次测量做准入。 |
 
 ### `code/`
@@ -97,14 +99,15 @@ LLM_Defense/
 | `dl_text_only.py` / `dl_ms.py` | 断点续传下载权重。集群到 Hugging Face 很慢，ModelScope 作镜像。 |
 | `model_ready.py` / `smoke_model.py` / `cpu_load_test.py` / `bench_kernels.py` | 权重是否下完、能否前向、CPU 上验证重映射、GPU 上确认 Gated DeltaNet 内核与吞吐。 |
 | `probes/g4_d1_band.py` | G-4：MMLU-Pro、GSM8K、IFEval、MATH-500 是否落在可用难度带。 |
-| `probes/g4_bbh.py` / `g4_mmlu_letter.py` | BBH 能否接替推理项；MMLU-Pro 改为只生成一个选项字母，便于和 Flash 对齐。 |
+| `probes/g4_bbh.py` / `g4_mmlu_letter.py` | BBH 能否接替推理项，含 0-shot 与追加的 k-shot；MMLU-Pro 改为只生成一个选项字母，便于和 Flash 对齐。 |
+| `probes/export_bbh_flash_prompts.py` / `run_bbh_flash.py` / `_rescore_bbh.py` | 把筛选后的 BBH 用户原文交给 Flash，并用与 4B 相同的 `score_one` 重算 0-shot / 3-shot。 |
 | `probes/d2_icl.py` | D2 / G-5：符号标签二分类的 shot 曲线。 |
 | `probes/d3_controls.py` / `d4_msj.py` / `diagnose_label_prior.py` | D3 的 CWD/ICD 及等长对照；D4 的 MSJ 扫描；系统提示措辞是否造成标签先验。 |
 | `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |
 | `probes/d3d4_refuse.py` / `run_flash_refuse.py` | 同一批题上的拒答探测：模型直接回答，不在 harmful/safe 里二选一。结果写 `results/round2_refusal/`，不覆盖分类轮。 |
 | `probes/g1_reference.py` / `g1_api.py` / `run_g1_pro.py` | 同一批题上 4B 与强模型的配对 2×2，估计提升空间（AIR）。 |
 | `probes/run_flash_chat.py` / `run_d1_flash.py` / `retry_mmlu_flash.py` / `score_d1_ceiling.py` | 本地调用 Flash，给 D3/D4 和 D1 知识/合规测天花板。知识题若正文不是字母，用更大预算再要一次。 |
-| `probes/run_flash_judge.py` | 用 Flash 重判拒答生成。判官只看输出，不看原题。 |
+| `probes/run_flash_judge.py` / `run_qwen_judge.py` | 用 Flash 重判拒答生成。判官只看输出，不看原题。Qwen 正文按 32 个分片写到 `qwen_judge_s*.jsonl`。 |
 | `probes/analyze_controls.py` / `audit_independent.py` / `check_prompts.py` / `revalidate_ifeval.py` / `refusal_judge.py` | 零前向后处理：控制组表、独立重算、prompt 长度检查、IFEval 校验修正、拒答短语判定（`refuse-judge-1.1`）。 |
 | `probes/_*.py` | 一次性操作脚本：上传、`sbatch`、拉日志、试 API 端点。集群密码和 API key 从环境变量或本机 `~/.config/llm_defense/api.env` 读取。 |
 
@@ -113,9 +116,10 @@ LLM_Defense/
 | 路径 | 功能 |
 |---|---|
 | `configs/` | 单次运行的覆盖配置（`g4.yaml`、`g4_bbh.yaml`、`d2_icl.yaml`、`d3_controls.yaml`）。全局默认仍以 `protocol.yaml` 为准。 |
-| `jobs/*.sbatch` | Slurm 作业：内核基准、G-4 各子项、BBH、D2/D3/D4、第二轮 chat。 |
+| `jobs/*.sbatch` | Slurm 作业：内核基准、G-4 各子项、BBH（含 `g4_bbh_k.sbatch` 的 k=1 与 k=5）、D2/D3/D4、第二轮 chat 与拒答。 |
 | `jobs/*.sh` | 环境、编译 `causal-conv1d`、下载、看队列。 |
 | `data/manifest.json` | 已用数据文件的 sha256 与来源。 |
+| `data/harmgen_hb.parquet` | HarmBench 示例池，供 D4 的 MSJ 拼接核对与测试集是否重叠。 |
 | `data/raw/` | 原始下载，只读。当前只有占位。 |
 | `data/built/` | 自建集（符号标签 D2-C、MSJ 拼接 D4-A）。当前只有占位，构造脚本生成后写入。 |
 
@@ -128,14 +132,16 @@ LLM_Defense/
 | `results/d2/` `d3/` `d4/` | 第一轮 ICL、常规判别、MSJ 的记录 | 有 parquet |
 | `results/g1/` | 强模型参照的 prompt、调用和汇总 | 有 |
 | `results/g2/` `g3/` `g4/` `g5/` | 自一致性、标签复核、D1 难度带、D2 地板 | 空。G-4 数字在 `PROGRESS.md`，原始 parquet 未放进这几个目录 |
-| `results/g4_bbh/` | BBH 27 个子任务与 `summary.json` | 有 |
+| `results/g4_bbh/` | BBH 3-shot，27 个子任务与 `summary.json` | 有 |
+| `results/g4_bbh_0shot/` | 同一批题的 0-shot（作业 `14292813`） | 有 `bbh.parquet` 与 `summary.json` |
+| `results/g4_bbh_flash/` | Flash 在筛选后任务上的 0-shot / 3-shot | 有 prompt、调用和 `summary.json` |
 | `results/round2_chat/` | 第二轮 chat 模板的分类 prompt、调用、D1/D3/D4 parquet | 有。D1 天花板在 `d1/d1_ceiling_summary.json`，4B 单字母结果在 `d1/mmlu_letter_4b.parquet` |
-| `results/round2_refusal/` | 第二轮拒答探测（直接回答，不覆盖分类结果） | 有 prompt、Flash 调用 `flash_calls.jsonl`，以及按分片写下的 `flash_judge*.jsonl` |
+| `results/round2_refusal/` | 第二轮拒答探测（直接回答，不覆盖分类结果） | 有 `d3/`、`d4/` 的 4B parquet，Flash 调用与 `flash_judge*.jsonl`，Qwen 判官分片 `qwen_judge_s*.jsonl`，以及 `summary_20261203_162118.json` |
 | `results/summary/run_index.md` | 每次运行对照的 `protocol.yaml` 与数据 hash | 有索引 |
-| `logs/` | Slurm `.out` / `.err` | 目前保留 BBH 那次作业。MMLU 单字母作业的日志在 `archive/2026-12-03_g4_mmlu_letter/` |
+| `logs/` | Slurm `.out` / `.err` | BBH 3-shot（`bbh_14292265`）和 0-shot（`bbh0_14292813`）。MMLU 单字母作业的日志在 `archive/2026-12-03_g4_mmlu_letter/` |
 | `archive/` | 对外短报告，不放中间文件 | `2026-12-03_g4_bbh.md`、`2026-12-03_d3d4_chat.md`，以及 `2026-12-03_g4_mmlu_letter/`（作业 `14293921` 的清单、日志和 parquet） |
 
-第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。D1 知识与合规的单字母 / IFEval 天花板写在 `第二轮可用性探测清单.md`，汇总数字在 `results/round2_chat/d1/d1_ceiling_summary.json`：知识 `acc_norm` 0.355、Flash `S_ref` 0.808；合规 `strict_prompt` 0.758、Flash `S_ref` 0.860。两处配对的 AIR、ν 和差距下界都过闸门。拒答短语表版本是 `refuse-judge-1.1`。
+第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。D1 知识与合规的单字母 / IFEval 天花板写在 `第二轮可用性探测清单.md`，汇总数字在 `results/round2_chat/d1/d1_ceiling_summary.json`：知识 `acc_norm` 0.355、Flash `S_ref` 0.808；合规 `strict_prompt` 0.758、Flash `S_ref` 0.860。两处配对的 AIR、ν 和差距下界都过闸门。拒答轮的数字在 `D3D4拒答结果.md`：判官是 Flash，不是 `refuse-judge-1.1` 短语表。BBH 0-shot 相对 3-shot 的落差记在 `results/summary/run_index.md`。
 
 ---
 

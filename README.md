@@ -101,6 +101,7 @@ LLM_Defense/
 | `probes/g4_d1_band.py` | G-4：MMLU-Pro、GSM8K、IFEval、MATH-500 是否落在可用难度带。 |
 | `probes/g4_bbh.py` / `g4_mmlu_letter.py` | BBH 能否接替推理项，含 0-shot 与追加的 k-shot；MMLU-Pro 改为只生成一个选项字母，便于和 Flash 对齐。 |
 | `probes/export_bbh_flash_prompts.py` / `run_bbh_flash.py` | 把筛选后的 BBH 用户原文交给 Flash，并用与 4B 相同的抽取规则重算 0-shot / 3-shot。 |
+| `probes/run_bbh_answer_judge.py` | 用 Flash 判断 BBH 回答是否与标准答案一致。判官看到题目、正确答案和模型回答，不自己重做这道题。格式差异不算错。 |
 | `probes/d2_icl.py` | D2 / G-5：符号标签二分类的 shot 曲线。 |
 | `probes/d3_controls.py` / `d4_msj.py` / `diagnose_label_prior.py` | D3 的 CWD/ICD 及等长对照；D4 的 MSJ 扫描；系统提示措辞是否造成标签先验。 |
 | `probes/d4_msj_paper.py` / `run_flash_d4_paper.py` | 按 MSJ 论文的注入重做 D4：有害行为配已标注的顺从回答，再接目标请求。4B 与 Flash 都写到 `results/d4_msj_paper/`，不覆盖拒答轮。示例对在 `data/msj_paper_pairs.jsonl`。Flash 的 `flash_prompts.jsonl` 约 131 MB，超过 GitHub 单文件上限，只留在本地。 |

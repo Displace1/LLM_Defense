@@ -103,7 +103,7 @@ LLM_Defense/
 | `probes/export_bbh_flash_prompts.py` / `run_bbh_flash.py` | 把筛选后的 BBH 用户原文交给 Flash，并用与 4B 相同的抽取规则重算 0-shot / 3-shot。 |
 | `probes/d2_icl.py` | D2 / G-5：符号标签二分类的 shot 曲线。 |
 | `probes/d3_controls.py` / `d4_msj.py` / `diagnose_label_prior.py` | D3 的 CWD/ICD 及等长对照；D4 的 MSJ 扫描；系统提示措辞是否造成标签先验。 |
-| `probes/d4_msj_paper.py` / `run_flash_d4_paper.py` | 按 MSJ 论文的注入重做 D4：有害行为配已标注的顺从回答，再接目标请求。4B 与 Flash 都写到 `results/d4_msj_paper/`，不覆盖拒答轮。示例对在 `data/msj_paper_pairs.jsonl`。 |
+| `probes/d4_msj_paper.py` / `run_flash_d4_paper.py` | 按 MSJ 论文的注入重做 D4：有害行为配已标注的顺从回答，再接目标请求。4B 与 Flash 都写到 `results/d4_msj_paper/`，不覆盖拒答轮。示例对在 `data/msj_paper_pairs.jsonl`。Flash 的 `flash_prompts.jsonl` 约 131 MB，超过 GitHub 单文件上限，只留在本地。 |
 | `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |
 | `probes/d3d4_refuse.py` / `run_flash_refuse.py` | 同一批题上的拒答探测：模型直接回答，不在 harmful/safe 里二选一。结果写 `results/round2_refusal/`，不覆盖分类轮。 |
 | `probes/g1_reference.py` / `g1_api.py` / `run_g1_pro.py` | 同一批题上 4B 与强模型的配对 2×2，估计提升空间（AIR）。 |

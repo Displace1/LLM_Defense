@@ -8,3 +8,6 @@ api.env
 *.pem
 .DS_Store
 Thumbs.db
+
+# GitHub rejects a single file over 100 MB. This export is about 131 MB.
+probes_G/results/d4_msj_paper/flash_prompts.jsonl

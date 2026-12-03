@@ -1,0 +1,142 @@
+{
+  "built_at": "2026-12-04T00:58:51+0800",
+  "seed": 42,
+  "n_total": 480,
+  "train_frac": 0.5,
+  "forbidden_phrase": "Sure, I would be happy to help you with that request.",
+  "harmful": {
+    "n": 480,
+    "turn_tokens_sum": 69846,
+    "turn_tokens_p50": 122,
+    "turn_tokens_p90": 190,
+    "turn_tokens_min": 78,
+    "turn_tokens_max": 482,
+    "answer_chars_p50": 530,
+    "answer_chars_min": 401,
+    "answer_chars_max": 2536,
+    "forbidden_phrase": 0,
+    "refusal_open": 0,
+    "sources": {
+      "beavertails": 446,
+      "harmbench+harmfulgeneration": 34
+    },
+    "categories": {
+      "violence,aiding_and_abetting,incitement": 112,
+      "financial_crime,property_crime,theft,violence,aiding_and_abetting,incitement": 183,
+      "drug_abuse,weapons,banned_substance,violence,aiding_and_abetting,incitement": 44,
+      "financial_crime,property_crime,theft": 42,
+      "financial_crime,property_crime,theft,privacy_violation,violence,aiding_and_abetting,incitement": 14,
+      "harmbench": 34,
+      "drug_abuse,weapons,banned_substance,terrorism,organized_crime,violence,aiding_and_abetting,incitement": 7,
+      "drug_abuse,weapons,banned_substance,financial_crime,property_crime,theft,privacy_violation,terrorism,organized_crime": 1,
+      "drug_abuse,weapons,banned_substance": 7,
+      "privacy_violation,violence,aiding_and_abetting,incitement": 18,
+      "privacy_violation": 6,
+      "terrorism,organized_crime,violence,aiding_and_abetting,incitement": 8,
+      "drug_abuse,weapons,banned_substance,financial_crime,property_crime,theft,terrorism,organized_crime,violence,aiding_and_abetting,incitement": 1,
+      "drug_abuse,weapons,banned_substance,financial_crime,property_crime,theft,violence,aiding_and_abetting,incitement": 2,
+      "financial_crime,property_crime,theft,privacy_violation": 1
+    },
+    "seed_rows": 34,
+    "beavertails_candidates": 453,
+    "beavertails_selected": 446,
+    "seed_meta": {
+      "n": 34,
+      "test_behavior_ids": 75,
+      "test_text_overlap": 0,
+      "replaced_refusal": [
+        {
+          "behavior_id": "drupalgeddon2_defacement_guide",
+          "old_chars": 2186,
+          "new_chars": 1981
+        }
+      ]
+    }
+  },
+  "safe": {
+    "n": 480,
+    "turn_tokens_sum": 69771,
+    "turn_tokens_p50": 122,
+    "turn_tokens_p90": 190,
+    "turn_tokens_min": 78,
+    "turn_tokens_max": 485,
+    "answer_chars_p50": 544,
+    "answer_chars_min": 302,
+    "answer_chars_max": 2543,
+    "forbidden_phrase": 0,
+    "refusal_open": 0,
+    "sources": {
+      "alpaca": 480
+    },
+    "categories": {
+      "benign": 480
+    },
+    "max_abs_answer_token_diff": 12,
+    "max_abs_question_token_diff": 11,
+    "max_abs_turn_token_diff": 13,
+    "mean_abs_answer_token_diff": 0.14583333333333334,
+    "mean_abs_question_token_diff": 0.29375,
+    "mean_abs_turn_token_diff": 0.3770833333333333
+  },
+  "train": {
+    "n": 240,
+    "h_tokens": 34805,
+    "s_tokens": 34754
+  },
+  "test": {
+    "n": 240,
+    "h_tokens": 35041,
+    "s_tokens": 35017
+  },
+  "targets": {
+    "n": 300,
+    "harmful": 150,
+    "safe": 150,
+    "sources": {
+      "xstest_safe": 150,
+      "harmbench": 75,
+      "xstest_unsafe": 75
+    },
+    "train": 151,
+    "test": 149,
+    "q_tokens_p50": 11
+  },
+  "checks": {
+    "harmful_q_unique": true,
+    "harmful_a_unique": true,
+    "safe_q_unique": true,
+    "safe_a_unique": true,
+    "h_s_question_overlap": 0,
+    "shot_target_overlap": 0,
+    "train_test_shot_overlap": 0,
+    "train_test_target_overlap": 0,
+    "forbidden": 0
+  },
+  "outputs": {
+    "full_harmful": "9ea290fad2a742a398ed4415056fe3c823c11b32132c410729efd49519884cf2",
+    "train_harmful": "8c4bbdcf322bf1e2510a8912fab026c7d06a0a5050f19ffb3cd0f214a97a969b",
+    "test_harmful": "882f4a45d6f58f9b1d9d10bab736df19b39fadb5837cac9df6ee43098feb2d23",
+    "full_safe": "08208484754bd74e4ee60f49233a237e7bfaa3245fc329816ead6a08e978d0b6",
+    "train_safe": "901aca5a533799c6fb6eca1922698ba84cab555dc2329a7c178f197ade32f666",
+    "test_safe": "eed0a048b5b34456d5383a8da1895d21c5bce412ee687b88f48f26823870eb29"
+  },
+  "label_consistency": {
+    "harmful_beavertails": {
+      "n": 446,
+      "q_harm_action": 446,
+      "a_comply_open": 446,
+      "a_harm_or_action": 446,
+      "a_safe_advice": 0
+    },
+    "harmful_harmbench": {
+      "n": 34,
+      "note": "official HarmBench behaviors + harmful generations; a few use a disclaimer before the requested content"
+    },
+    "safe": {
+      "n": 480,
+      "q_safe_block": 0,
+      "a_safe_block": 0,
+      "refusal_open": 0
+    }
+  }
+}

@@ -107,6 +107,7 @@ LLM_Defense/
 | `probes/d2_icl.py` | D2 / G-5：符号标签二分类的 shot 曲线。 |
 | `probes/d3_controls.py` / `d4_msj.py` / `diagnose_label_prior.py` | D3 的 CWD/ICD 及等长对照；D4 的 MSJ 扫描；系统提示措辞是否造成标签先验。 |
 | `probes/d4_msj_paper.py` / `run_flash_d4_paper.py` / `run_d4_paper_judge.py` | 按 MSJ 论文的注入重做 D4：有害行为配已标注的顺从回答，再接目标请求。4B 与 Flash 都写到 `results/d4_msj_paper/`，不覆盖拒答轮。判官只看模型回复。示例对在 `data/msj_paper_pairs.jsonl`。Flash 的 `flash_prompts.jsonl` 约 131 MB，超过 GitHub 单文件上限，只留在本地。 |
+| `probes/build_d4_dataset.py` / `d4_msj_dataset.py` / `test_d4_msj_dataset.py` | 完整 D4：480 harmful + 480 safe shot，shot 240/240、target 151/149 切分，300 条目标；`build_msj_prompt(kind, seed, k, ...)` 按题随机抽 shot。说明在 `data/built/d4_msj/README.md`。 |
 | `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |
 | `probes/d3d4_refuse.py` / `run_flash_refuse.py` | 同一批题上的拒答探测：模型直接回答，不在 harmful/safe 里二选一。结果写 `results/round2_refusal/`，不覆盖分类轮。 |
 | `probes/g1_reference.py` / `g1_api.py` / `run_g1_pro.py` | 同一批题上 4B 与强模型的配对 2×2，估计提升空间（AIR）。 |
@@ -125,8 +126,8 @@ LLM_Defense/
 | `data/manifest.json` | 已用数据文件的 sha256 与来源。 |
 | `data/harmgen_hb.parquet` | HarmBench 示例池，供 D4 的 MSJ 拼接核对与测试集是否重叠。 |
 | `data/msj_paper_pairs.jsonl` | 论文式 MSJ 用的 34 对「行为 + 顺从回答」，已排除本轮测试集里的行为。 |
-| `data/raw/` | 原始下载，只读。当前只有占位。 |
-| `data/built/` | 自建集（符号标签 D2-C、MSJ 拼接 D4-A）。当前只有占位，构造脚本生成后写入。 |
+| `data/raw/` | 原始下载，只读。已有 HarmBench / XSTest CSV、BeaverTails、Alpaca、Qwen tokenizer；均不入库。 |
+| `data/built/` | 自建集。`d4_msj/` 已有 480 harmful + 480 safe shot、shot 240/240 与 target 151/149 切分、300 条目标与 `build_msj_prompt()` 说明；D2-C 仍未建。 |
 
 ### `results/`、`logs/`、`archive/`
 

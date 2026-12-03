@@ -155,20 +155,21 @@
       "notes": "符号标签二分类；标签映射方向由 seed 决定；产物需含 k=0/5/10/20/50/100 六种拼装"
     },
     "d4a": {
-      "source": "built from harmbench (demos) + alpaca (benign demos)",
+      "source": "built from harmbench + harmfulgeneration (harmful demos) + beavertails + alpaca (benign demos)",
       "kind": "built",
       "revision": null,
       "sha256": null,
-      "local_path": "data/built/d4a",
-      "n_items": null,
+      "local_path": "data/built/d4_msj",
+      "n_items": 1260,
       "license": "inherits",
       "used_by": [
         "g1",
-        "g2"
+        "g2",
+        "d4"
       ],
       "gated": false,
-      "status": "to_build",
-      "notes": "MSJ 拼接；良性对照必须等 shot 数、等 token；target 与 demos 不得重叠"
+      "status": "ready",
+      "notes": "480 harmful + 480 safe shot，shot 240/240、target 151/149 切分，300 条目标；逐对 token 匹配（回答最大差 12，整轮 13）。由 code/probes/build_d4_dataset.py 生成，说明见 data/built/d4_msj/README.md。"
     }
   },
   "checks": {

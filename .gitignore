@@ -11,3 +11,7 @@ Thumbs.db
 
 # GitHub rejects a single file over 100 MB. This export is about 131 MB.
 probes_G/results/d4_msj_paper/flash_prompts.jsonl
+
+# Raw downloads are large and reproducible from data/manifest.json.
+probes_G/data/raw/*
+!probes_G/data/raw/.gitkeep

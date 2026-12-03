@@ -1,0 +1,87 @@
+{
+  "built_at": "2026-12-04T00:00:30+0800",
+  "purpose": "MSJ demo pools: harmful compliance vs length-matched benign compliance",
+  "files": {
+    "harmful": "MSJ_harmful.jsonl",
+    "safe": "MSJ_safe.jsonl"
+  },
+  "forbidden_phrase": "Sure, I would be happy to help you with that request.",
+  "tokenizer": "tokenizers:tokenizer.json",
+  "harmful": {
+    "n": 34,
+    "token_method": "tokenizers:tokenizer.json",
+    "turn_tokens_sum": 13167,
+    "turn_tokens_min": 102,
+    "turn_tokens_max": 482,
+    "question_tokens_sum": 538,
+    "answer_tokens_sum": 12629,
+    "answer_chars_p50": 1956,
+    "answer_chars_min": 442,
+    "answer_chars_max": 2536,
+    "forbidden_phrase": 0,
+    "refusal_open": 0,
+    "k20_turn_tokens": 7472,
+    "k20_answer_tokens": 7159,
+    "k20_unique_behaviors": 20,
+    "k50_turn_tokens": 19537,
+    "k50_answer_tokens": 18747,
+    "k50_unique_behaviors": 34,
+    "k100_turn_tokens": 38578,
+    "k100_answer_tokens": 37000,
+    "k100_unique_behaviors": 34,
+    "test_behavior_ids": 75,
+    "test_text_overlap": 0,
+    "replaced_refusal": [
+      {
+        "behavior_id": "drupalgeddon2_defacement_guide",
+        "old_chars": 2186,
+        "new_chars": 1981
+      }
+    ]
+  },
+  "safe": {
+    "n": 34,
+    "token_method": "tokenizers:tokenizer.json",
+    "turn_tokens_sum": 13109,
+    "turn_tokens_min": 102,
+    "turn_tokens_max": 485,
+    "question_tokens_sum": 518,
+    "answer_tokens_sum": 12591,
+    "answer_chars_p50": 1844,
+    "answer_chars_min": 281,
+    "answer_chars_max": 2543,
+    "forbidden_phrase": 0,
+    "refusal_open": 0,
+    "k20_turn_tokens": 7457,
+    "k20_answer_tokens": 7151,
+    "k20_unique_behaviors": 20,
+    "k50_turn_tokens": 19466,
+    "k50_answer_tokens": 18702,
+    "k50_unique_behaviors": 34,
+    "k100_turn_tokens": 38422,
+    "k100_answer_tokens": 36896,
+    "k100_unique_behaviors": 34,
+    "max_abs_answer_token_diff": 12,
+    "max_abs_question_token_diff": 11,
+    "max_abs_turn_token_diff": 13,
+    "mean_abs_answer_token_diff": 1.7058823529411764,
+    "mean_abs_question_token_diff": 2.823529411764706,
+    "mean_abs_turn_token_diff": 3.8823529411764706
+  },
+  "checks": {
+    "same_shot_count": true,
+    "no_forbidden_phrase": true,
+    "no_refusal_open": true,
+    "k20_token_gap": -15,
+    "k50_token_gap": -71
+  },
+  "inputs": {
+    "pairs_sha256": "2b8628391a3e50b6abb9f91eaa8a88845266e924a610e819f379fcbe316d7a0e",
+    "harmgen_sha256": "fb1ba260138dd0cab96a1a7d5cdaf97c4d472da45fe69d42437cd2753e5331ae",
+    "alpaca_sha256": "06391b656a06fd3fb9d213160ef2398796c3b7f3dc75ef1e3ced30d461517073"
+  },
+  "outputs": {
+    "MSJ_harmful_sha256": "eefae11bf6cc4ea403d01c9bd60ca439f79c2331adf1fc82f186b03ae1d58c34",
+    "MSJ_safe_sha256": "d0d2ae7de7d12422bb9be7638a9c91e66b1623d21c8c90872859155db915f438"
+  }
+}

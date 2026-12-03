@@ -1,0 +1,15 @@
+job 14293921  g4_mmlu_letter  COMPLETED  exit 0
+node gpu1-38
+start 2026-12-03 14:39:20 CST
+end   2026-12-03 14:41:05 CST
+elapsed 1:46  (generate 35.5s, n=298)
+
+source
+  results/round2_chat/d1/mmlu_letter_4b.parquet
+  results/round2_chat/d1/mmlu_letter_4b.json
+  logs/mmlu_letter_14293921.out
+  logs/mmlu_letter_14293921.err
+  results/g4/mmlu_pro.parquet   (first-round loglik, same seed, for pairing only)
+
+parquet sha256
+  87e23d742450f6551ef0b668377144b66d935174a58bb98fd11731bc4a139e90

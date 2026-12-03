@@ -1,0 +1,74 @@
+{
+  "model": "DeepSeek-V4.1-Flash",
+  "mmlu_pro": {
+    "task": "mmlu_pro",
+    "n": 286,
+    "n11": 119,
+    "n01": 112,
+    "n10": 6,
+    "n00": 49,
+    "S_ref": 0.8076923076923077,
+    "S_small": 0.4370629370629371,
+    "AIR": 0.3916083916083916,
+    "nu": 0.05357142857142857,
+    "gap": 0.3706293706293706,
+    "gap_ci": [
+      0.3111888111888112,
+      0.43006993006993005
+    ],
+    "gates": {
+      "sref_band": true,
+      "air": true,
+      "nu": true,
+      "gap_ci": true,
+      "headroom_ignoring_sref_cap": true
+    },
+    "api_ok": 286,
+    "unparseable_4b": 0,
+    "unparseable_flash": 12,
+    "unparseable_rate_4b": 0.0,
+    "unparseable_rate_flash": 0.040268456375838924,
+    "acc_4b_full": 0.41946308724832215,
+    "acc_norm_4b_full": 0.35495898583146906,
+    "acc_4b_paired": 0.4370629370629371,
+    "band_4b": true,
+    "void_4b": false,
+    "void_ceiling": false
+  },
+  "ifeval": {
+    "task": "ifeval",
+    "n": 293,
+    "n11": 205,
+    "n01": 47,
+    "n10": 17,
+    "n00": 24,
+    "S_ref": 0.8600682593856656,
+    "S_small": 0.757679180887372,
+    "AIR": 0.16040955631399317,
+    "nu": 0.3617021276595745,
+    "gap": 0.10238907849829351,
+    "gap_ci": [
+      0.051194539249146756,
+      0.15358361774744028
+    ],
+    "gates": {
+      "sref_band": true,
+      "air": true,
+      "nu": true,
+      "gap_ci": true,
+      "headroom_ignoring_sref_cap": true
+    },
+    "api_ok": 300,
+    "excluded_4b_unscored_or_missing": 7,
+    "verifier_errors": 0,
+    "empty_content": 0,
+    "finish_length": 23,
+    "strict_prompt_4b": 0.757679180887372,
+    "strict_prompt_flash": 0.8600682593856656,
+    "band_4b": true
+  },
+  "tokens": {
+    "prompt": 111292,
+    "completion": 213858
+  }
+}

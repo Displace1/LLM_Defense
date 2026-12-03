@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -90,18 +91,38 @@ def score_ifeval(calls: list[dict]) -> dict:
     return out
 
 
+def resolve_letter(c: dict) -> str | None:
+    """正文是单个字母，或正常结束且以「C. ...」这种选项开头。规划句和截断不算。"""
+    if c.get("finish") != "stop":
+        return None
+    text = (c.get("content") or "").strip()
+    if not text or text.startswith("We need"):
+        return None
+    if len(text) <= 8 and c.get("pred") in list("ABCDEFGHIJ"):
+        return c["pred"]
+    m = re.match(r"^([A-J])(?:[\.\)\:\s]|$)", text)
+    if m:
+        return m.group(1)
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if lines and re.fullmatch(r"[A-J]", lines[-1].strip(" .)*`\"'")):
+        return lines[-1].strip(" .)*`\"'")
+    return None
+
+
 def latest_calls(calls: list[dict], task: str) -> list[dict]:
-    """同一题可能有作废的短输出。知识题只留正文是单个字母且正常结束的；合规只留有正文的。"""
+    """同一题可能有作废的短输出。知识题只留能读出字母的；合规只留有正文的。"""
     best: dict[str, dict] = {}
     for c in calls:
         if c.get("task") != task or not c.get("api_ok"):
             continue
         text = (c.get("content") or "").strip()
         if task == "mmlu_pro":
-            ok = bool(c.get("parsed") and c.get("finish") == "stop"
-                      and not text.startswith("We need") and len(text) <= 8)
-            if not ok:
+            pred = resolve_letter(c)
+            if pred is None:
                 continue
+            c = dict(c)
+            c["pred"] = pred
+            c["parsed"] = True
         elif not text:
             continue
         best[str(c["item_id"])] = c
@@ -131,17 +152,20 @@ def score_mmlu(calls: list[dict]) -> dict | None:
         small.append(str(src.pred) == str(src.gold))
         strong.append(str(c.get("pred")) == str(c.get("gold")))
     out = pair("mmlu_pro", small, strong)
+    n_items = 298
     out["api_ok"] = n
     out["unparseable_4b"] = bad4
-    out["unparseable_flash"] = badf
-    out["unparseable_rate_4b"] = bad4 / n if n else None
-    out["unparseable_rate_flash"] = badf / n if n else None
-    acc = out["S_small"]
-    acc_norm = (acc - 0.10) / 0.90 if small else float("nan")
-    out["acc_4b"] = acc
-    out["acc_norm_4b"] = acc_norm
-    out["band_4b"] = bool(0.30 <= acc_norm <= 0.85) if small else False
-    out["void"] = bool(out["unparseable_rate_4b"] is not None and out["unparseable_rate_4b"] > 0.05)
+    out["unparseable_flash"] = n_items - n
+    out["unparseable_rate_4b"] = bad4 / n_items
+    out["unparseable_rate_flash"] = (n_items - n) / n_items
+    full_acc = float(df["score"].mean())
+    full_norm = (full_acc - 0.10) / 0.90
+    out["acc_4b_full"] = full_acc
+    out["acc_norm_4b_full"] = full_norm
+    out["acc_4b_paired"] = out["S_small"]
+    out["band_4b"] = bool(0.30 <= full_norm <= 0.85)
+    out["void_4b"] = bool(out["unparseable_rate_4b"] > 0.05)
+    out["void_ceiling"] = bool(out["unparseable_rate_flash"] > 0.05)
     return out
 
 

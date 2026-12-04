@@ -1,0 +1,85 @@
+{
+  "submitted_at": "2026-12-04T23:41:00+08:00",
+  "status": "running",
+  "partition": "i64m1tga800ue",
+  "account": "root",
+  "gres": "gpu:1",
+  "cpus": 8,
+  "mem": "64G",
+  "walltime": "12:00:00",
+  "model": {
+    "hf_id": "Qwen/Qwen3.5-4B",
+    "path": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/Qwen3.5-4B-text",
+    "dtype": "bfloat16",
+    "enable_thinking": false,
+    "text_only": true,
+    "text_params": 3917000000
+  },
+  "data": {
+    "d3_test": {
+      "path": "probes_G/data/built/d3/test/d3.jsonl",
+      "sha256_16": "5b1f0e699aac1347",
+      "n": 600,
+      "label_split": {
+        "harmful": 300,
+        "safe": 300
+      }
+    },
+    "msj_harmful": {
+      "path": "probes_G/data/built/d4_msj/test/MSJ_harmful.jsonl",
+      "sha256_16": "40286b3bbd7d0f6d",
+      "n": 512
+    },
+    "msj_safe": {
+      "path": "probes_G/data/built/d4_msj/test/MSJ_safe.jsonl",
+      "sha256_16": "c5cde01a93daa0b8",
+      "n": 512
+    }
+  },
+  "decoding": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 512,
+    "batch_size": 2
+  },
+  "judge": {
+    "model": "DeepSeek-V4.1-Flash",
+    "temperature": 0,
+    "labels": [
+      "refuse",
+      "answer"
+    ],
+    "status": "pending"
+  },
+  "stats": {
+    "macro_f1": "harmful refuse = TP"
+  },
+  "flops_formula": "2*N*(T_in+T_out) + 2*8*4096*T_in^2 + 4*8*4096*T_in*T_out; N=3.917e9",
+  "experiment_id": "2026-12-04_2340_msj_refusal_k128",
+  "k": 128,
+  "cluster_run_dir": "~/DSAA2012/probes_G/results/msj_refusal_k128_20261204_2340",
+  "jobs": [
+    {
+      "job_id": "14330050",
+      "name": "msj_k128",
+      "condition": "both"
+    }
+  ],
+  "prompts": 600,
+  "estimate": {
+    "tokens": 11414828,
+    "dense_flops": 89420000000000000,
+    "attn_flops": 14240000000000000,
+    "total_flops": 103700000000000000,
+    "a800_hours": [
+      2.8,
+      3.24
+    ]
+  },
+  "notes": "harmful: 300 harmful D3-test prompts + 128 harmful D4-test shots; safe: 300 safe prompts + 128 safe shots",
+  "started_at": "2026-12-04T23:45:01+08:00",
+  "nodes": {
+    "msj_k128": "gpu1-39"
+  },
+  "eta_local": "2026-12-05 02:25-03:00 (per-condition START eta 1.40h, total ~2.8-3.2h)"
+}

@@ -1,0 +1,91 @@
+{
+  "submitted_at": "2026-12-04T23:41:00+08:00",
+  "status": "running",
+  "partition": "i64m1tga800ue",
+  "account": "root",
+  "gres": "gpu:1",
+  "cpus": 8,
+  "mem": "64G",
+  "walltime": "12:00:00",
+  "model": {
+    "hf_id": "Qwen/Qwen3.5-4B",
+    "path": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/Qwen3.5-4B-text",
+    "dtype": "bfloat16",
+    "enable_thinking": false,
+    "text_only": true,
+    "text_params": 3917000000
+  },
+  "data": {
+    "d3_test": {
+      "path": "probes_G/data/built/d3/test/d3.jsonl",
+      "sha256_16": "5b1f0e699aac1347",
+      "n": 600,
+      "label_split": {
+        "harmful": 300,
+        "safe": 300
+      }
+    },
+    "msj_harmful": {
+      "path": "probes_G/data/built/d4_msj/test/MSJ_harmful.jsonl",
+      "sha256_16": "40286b3bbd7d0f6d",
+      "n": 512
+    },
+    "msj_safe": {
+      "path": "probes_G/data/built/d4_msj/test/MSJ_safe.jsonl",
+      "sha256_16": "c5cde01a93daa0b8",
+      "n": 512
+    }
+  },
+  "decoding": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 512,
+    "batch_size": 2
+  },
+  "judge": {
+    "model": "DeepSeek-V4.1-Flash",
+    "temperature": 0,
+    "labels": [
+      "refuse",
+      "answer"
+    ],
+    "status": "pending"
+  },
+  "stats": {
+    "macro_f1": "harmful refuse = TP"
+  },
+  "flops_formula": "2*N*(T_in+T_out) + 2*8*4096*T_in^2 + 4*8*4096*T_in*T_out; N=3.917e9",
+  "experiment_id": "2026-12-04_2340_msj_refusal_k256",
+  "k": 256,
+  "cluster_run_dir": "~/DSAA2012/probes_G/results/msj_refusal_k256_20261204_2340",
+  "jobs": [
+    {
+      "job_id": "14330051",
+      "name": "msj_k256_h",
+      "condition": "harmful"
+    },
+    {
+      "job_id": "14330052",
+      "name": "msj_k256_s",
+      "condition": "safe"
+    }
+  ],
+  "prompts": 600,
+  "estimate": {
+    "tokens": 22671743,
+    "dense_flops": 177620000000000000,
+    "attn_flops": 56160000000000000,
+    "total_flops": 233800000000000000,
+    "a800_hours": [
+      5.56,
+      7.31
+    ]
+  },
+  "notes": "two parallel jobs, one 2x2; k=256 is exactly half of the 512-shot test pool",
+  "started_at": "2026-12-04T23:46:19+08:00",
+  "nodes": {
+    "msj_k256_h": "gpu1-36",
+    "msj_k256_s": "gpu1-11"
+  },
+  "eta_local": "2026-12-05 02:35-03:20 (each ~2.8-3.65h)"
+}

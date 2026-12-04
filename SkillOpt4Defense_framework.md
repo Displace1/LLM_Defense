@@ -508,8 +508,6 @@ Require: 冻结 M；优化器 O；攻击 A_n；判官 J；Dtr/Dsel/Dtest；初�
 
 ## 6. 实验设计
 
-> 本节只保留设计约束与理由；可执行版本见 [`SkillOpt_experiment_plan.md`](SkillOpt_experiment_plan.md)：T3/T4/S4 的切分、SO-0–SO-5 矩阵、H1–H8 预注册判据、单 run 与总算力预算。
-
 ### 6.1 基线阶梯（缺一不可，否则说不清增益来自哪）
 
 1. 无防御（裸模型）

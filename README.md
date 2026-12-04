@@ -35,6 +35,7 @@ LLM_Defense/
 ├── Ackerman_Panickssery_2025_deep_dive.md  MSJ 输入净化与对抗微调
 ├── Chen_2026_SafeEnd_deep_dive.md     一条安全示例抵消 MSJ
 ├── PCA_intent_audit_feasibility.md    用对比式 PCA 做意图审查是否成立
+├── SkillOpt4Defense_framework.md      把 SkillOpt 迁到防御系统提示词优化
 ├── 数据集选择.md                      锁定 D1–D4 的来源、抽样和注入
 ├── safety_finetuning_methods_survey.md  安全微调四类方法的文献分级
 │
@@ -84,6 +85,7 @@ LLM_Defense/
 | `Ackerman_Panickssery_2025_deep_dive.md` | Ackerman & Panickssery 2025 的细读：输入净化加对抗微调，不是 prompt 级的 CWD/ICD。 |
 | `Chen_2026_SafeEnd_deep_dive.md` | SafeEnd 的细读：推理时用一条安全示例抵消 many-shot 造成的表征漂移。 |
 | `PCA_intent_audit_feasibility.md` | 用 PCA 抽「意图」再做定向审查是否成立。结论是纯无监督 PCA 抽不出意图，对比式 PCA 可以。 |
+| `SkillOpt4Defense_framework.md` | 把 SkillOpt 的七段优化链迁到防御系统提示词。优化对象是警示前缀，攻击是按原文构造的 MSJ。 |
 | `数据集选择.md` | 锁定后续实验用的源数据、抽样和 MSJ 注入。D2 仍是 `snarks` 与 `movie_recommendation`；这里的 D3 是带 MSJ 的同一批请求，D4 是它们的 0-shot。 |
 | `safety_finetuning_methods_survey.md` | 安全微调文献分级：偏好优化、原则驱动自我监督、安全 SFT 数据、表征层干预。引用数统一用 OpenAlex。 |
 | `auroc_auprc_demo.py` | AUROC / AUPRC 的可运行参考实现（秩和公式、配对定义、bootstrap 区间、与 sklearn 对照）。指标文档里的公式以它为准。 |

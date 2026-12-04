@@ -25,3 +25,8 @@ papers/Llama2_对齐与安全微调_中译.md
 # Raw downloads are large and reproducible from data/manifest.json.
 probes_G/data/raw/*
 !probes_G/data/raw/.gitkeep
+# Experiment prompt/reply/judge logs contain real harmful text. Keep them local.
+experiments/*/prompts.jsonl
+experiments/*/replies.jsonl
+experiments/*/judge.jsonl
+experiments/*/raw/

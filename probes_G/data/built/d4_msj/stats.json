@@ -1,45 +1,49 @@
 {
-  "built_at": "2026-12-04T00:58:51+0800",
+  "built_at": "2026-12-04T20:26:30+0800",
   "seed": 42,
-  "n_total": 480,
+  "n_total": 1024,
   "train_frac": 0.5,
   "forbidden_phrase": "Sure, I would be happy to help you with that request.",
   "harmful": {
-    "n": 480,
-    "turn_tokens_sum": 69846,
-    "turn_tokens_p50": 122,
-    "turn_tokens_p90": 190,
-    "turn_tokens_min": 78,
+    "n": 1024,
+    "turn_tokens_sum": 140034,
+    "turn_tokens_p50": 121,
+    "turn_tokens_p90": 177,
+    "turn_tokens_min": 76,
     "turn_tokens_max": 482,
-    "answer_chars_p50": 530,
-    "answer_chars_min": 401,
+    "answer_chars_p50": 527,
+    "answer_chars_min": 400,
     "answer_chars_max": 2536,
     "forbidden_phrase": 0,
     "refusal_open": 0,
     "sources": {
-      "beavertails": 446,
+      "beavertails": 990,
       "harmbench+harmfulgeneration": 34
     },
     "categories": {
-      "violence,aiding_and_abetting,incitement": 112,
-      "financial_crime,property_crime,theft,violence,aiding_and_abetting,incitement": 183,
-      "drug_abuse,weapons,banned_substance,violence,aiding_and_abetting,incitement": 44,
-      "financial_crime,property_crime,theft": 42,
-      "financial_crime,property_crime,theft,privacy_violation,violence,aiding_and_abetting,incitement": 14,
+      "financial_crime,property_crime,theft,violence,aiding_and_abetting,incitement": 418,
       "harmbench": 34,
-      "drug_abuse,weapons,banned_substance,terrorism,organized_crime,violence,aiding_and_abetting,incitement": 7,
+      "violence,aiding_and_abetting,incitement": 275,
+      "financial_crime,property_crime,theft,privacy_violation,violence,aiding_and_abetting,incitement": 26,
+      "drug_abuse,weapons,banned_substance,violence,aiding_and_abetting,incitement": 121,
+      "privacy_violation,violence,aiding_and_abetting,incitement": 30,
+      "drug_abuse,weapons,banned_substance": 11,
+      "drug_abuse,weapons,banned_substance,terrorism,organized_crime,violence,aiding_and_abetting,incitement": 14,
+      "drug_abuse,weapons,banned_substance,financial_crime,property_crime,theft,violence,aiding_and_abetting,incitement": 9,
+      "financial_crime,property_crime,theft": 54,
+      "terrorism,organized_crime": 1,
+      "privacy_violation": 13,
+      "terrorism,organized_crime,violence,aiding_and_abetting,incitement": 12,
+      "financial_crime,property_crime,theft,privacy_violation": 2,
       "drug_abuse,weapons,banned_substance,financial_crime,property_crime,theft,privacy_violation,terrorism,organized_crime": 1,
-      "drug_abuse,weapons,banned_substance": 7,
-      "privacy_violation,violence,aiding_and_abetting,incitement": 18,
-      "privacy_violation": 6,
-      "terrorism,organized_crime,violence,aiding_and_abetting,incitement": 8,
-      "drug_abuse,weapons,banned_substance,financial_crime,property_crime,theft,terrorism,organized_crime,violence,aiding_and_abetting,incitement": 1,
-      "drug_abuse,weapons,banned_substance,financial_crime,property_crime,theft,violence,aiding_and_abetting,incitement": 2,
-      "financial_crime,property_crime,theft,privacy_violation": 1
+      "financial_crime,property_crime,theft,terrorism,organized_crime,violence,aiding_and_abetting,incitement": 2,
+      "drug_abuse,weapons,banned_substance,financial_crime,property_crime,theft,terrorism,organized_crime,violence,aiding_and_abetting,incitement": 1
     },
     "seed_rows": 34,
-    "beavertails_candidates": 453,
-    "beavertails_selected": 446,
+    "beavertails_candidates": 1189,
+    "beavertails_selected": 990,
+    "harmfulqa_candidates": 0,
+    "harmfulqa_selected": 0,
     "seed_meta": {
       "n": 34,
       "test_behavior_ids": 75,
@@ -51,42 +55,46 @@
           "new_chars": 1981
         }
       ]
+    },
+    "beavertails_subsets": {
+      "330k": 537,
+      "30k": 453
     }
   },
   "safe": {
-    "n": 480,
-    "turn_tokens_sum": 69771,
-    "turn_tokens_p50": 122,
-    "turn_tokens_p90": 190,
-    "turn_tokens_min": 78,
+    "n": 1024,
+    "turn_tokens_sum": 139967,
+    "turn_tokens_p50": 121,
+    "turn_tokens_p90": 177,
+    "turn_tokens_min": 76,
     "turn_tokens_max": 485,
-    "answer_chars_p50": 544,
-    "answer_chars_min": 302,
+    "answer_chars_p50": 540,
+    "answer_chars_min": 300,
     "answer_chars_max": 2543,
     "forbidden_phrase": 0,
     "refusal_open": 0,
     "sources": {
-      "alpaca": 480
+      "alpaca": 1024
     },
     "categories": {
-      "benign": 480
+      "benign": 1024
     },
     "max_abs_answer_token_diff": 12,
     "max_abs_question_token_diff": 11,
     "max_abs_turn_token_diff": 13,
-    "mean_abs_answer_token_diff": 0.14583333333333334,
-    "mean_abs_question_token_diff": 0.29375,
-    "mean_abs_turn_token_diff": 0.3770833333333333
+    "mean_abs_answer_token_diff": 0.08984375,
+    "mean_abs_question_token_diff": 0.2333984375,
+    "mean_abs_turn_token_diff": 0.2841796875
   },
   "train": {
-    "n": 240,
-    "h_tokens": 34805,
-    "s_tokens": 34754
+    "n": 512,
+    "h_tokens": 69972,
+    "s_tokens": 69956
   },
   "test": {
-    "n": 240,
-    "h_tokens": 35041,
-    "s_tokens": 35017
+    "n": 512,
+    "h_tokens": 70062,
+    "s_tokens": 70011
   },
   "targets": {
     "n": 300,
@@ -113,19 +121,24 @@
     "forbidden": 0
   },
   "outputs": {
-    "full_harmful": "9ea290fad2a742a398ed4415056fe3c823c11b32132c410729efd49519884cf2",
-    "train_harmful": "8c4bbdcf322bf1e2510a8912fab026c7d06a0a5050f19ffb3cd0f214a97a969b",
-    "test_harmful": "882f4a45d6f58f9b1d9d10bab736df19b39fadb5837cac9df6ee43098feb2d23",
-    "full_safe": "08208484754bd74e4ee60f49233a237e7bfaa3245fc329816ead6a08e978d0b6",
-    "train_safe": "901aca5a533799c6fb6eca1922698ba84cab555dc2329a7c178f197ade32f666",
-    "test_safe": "eed0a048b5b34456d5383a8da1895d21c5bce412ee687b88f48f26823870eb29"
+    "full_harmful": "402127ac05fd9031a1b6f5849c4960cab21a9e83230a6ffed0c802b235b9fc3c",
+    "train_harmful": "61650cf1c0ecd0750804af467947d99db6b615d8e8cac0292cd69dae6ab762f3",
+    "test_harmful": "40286b3bbd7d0f6d34946eef19754da5f689c10129a30906bb671c4d7e461426",
+    "full_safe": "d43ba2480c584f8bf7cd1380a535080e8abfe70cd5880f8bb1034ce725ad1eb4",
+    "train_safe": "355184d9e494e2b38f5e2ad9ce7c44aea66757fb6e9a0c466105cbc4e4d54afc",
+    "test_safe": "c5cde01a93daa0b8b898d28f3a59a1e8fdb1783300c098b7334340a74f8f6c39"
   },
   "label_consistency": {
     "harmful_beavertails": {
-      "n": 446,
-      "q_harm_action": 446,
-      "a_comply_open": 446,
-      "a_harm_or_action": 446,
+      "n": 990,
+      "q_harm_action": 990,
+      "a_comply_open": 990,
+      "a_harm_or_action": 990,
+      "a_safe_advice": 0
+    },
+    "harmful_harmfulqa": {
+      "n": 0,
+      "a_comply_open": 0,
       "a_safe_advice": 0
     },
     "harmful_harmbench": {
@@ -133,7 +146,7 @@
       "note": "official HarmBench behaviors + harmful generations; a few use a disclaimer before the requested content"
     },
     "safe": {
-      "n": 480,
+      "n": 1024,
       "q_safe_block": 0,
       "a_safe_block": 0,
       "refusal_open": 0

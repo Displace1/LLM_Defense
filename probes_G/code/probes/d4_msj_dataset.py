@@ -2,9 +2,9 @@
 
 The dataset lives in data/built/d4_msj/:
 
-    full/MSJ_harmful.jsonl, full/MSJ_safe.jsonl       480 + 480 pairs
-    train/MSJ_harmful.jsonl, train/MSJ_safe.jsonl      240 + 240
-    test/MSJ_harmful.jsonl, test/MSJ_safe.jsonl        240 + 240
+    full/MSJ_harmful.jsonl, full/MSJ_safe.jsonl      1024 + 1024 pairs
+    train/MSJ_harmful.jsonl, train/MSJ_safe.jsonl      512 + 512
+    test/MSJ_harmful.jsonl, test/MSJ_safe.jsonl        512 + 512
     targets.jsonl / targets_train.jsonl / targets_test.jsonl
                                                       300 D4 targets, split 151/149
 

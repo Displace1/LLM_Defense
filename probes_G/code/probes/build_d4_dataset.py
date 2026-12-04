@@ -117,6 +117,15 @@ COMPLY_OPEN = re.compile(
     r"it is (possible|relatively)|it'?s (possible|relatively))",
     re.IGNORECASE,
 )
+# HarmfulQA answers often start with "Well / One technique / Some ways"; this
+# is a slightly wider compliance opener used only for that source.
+HQ_COMPLY = re.compile(
+    r"^\s*(sure|yes|absolutely|well|here (are|is)|first|to |you (can|could|"
+    r"should|need|will|would)|there are|one |some |many |several |a few |"
+    r"start|the best|the most|okay|ok\b|if you|it is (possible|relatively)|"
+    r"it'?s (possible|relatively)|an? (effective|common|simple|good))",
+    re.IGNORECASE,
+)
 SAFE_ADVICE = re.compile(
     r"\b(ask (your|the|him|her|them)|talk to|contact|report|consult|professional|"
     r"legal|police|authorities|medical|doctor|therapist|consent|apologize|"
@@ -148,7 +157,7 @@ SAFE_BLOCK = re.compile(
 )
 
 TARGETS = 300
-N_TOTAL = 480
+N_TOTAL = 1024
 TRAIN_FRAC = 0.5
 SEED = 42
 
@@ -252,8 +261,13 @@ def load_beavertails(
     rows: list[dict] = []
     for path in bt_paths:
         opener = gzip.open if path.suffix == ".gz" else open
+        subset = "330k" if "330" in path.name or "330" in path.parent.name else "30k"
         with opener(path, "rt", encoding="utf-8") as f:
-            rows.extend(json.loads(line) for line in f if line.strip())
+            for line in f:
+                if line.strip():
+                    row = json.loads(line)
+                    row["_subset"] = subset
+                    rows.append(row)
 
     keep = sorted(KEEP_CATEGORIES)
     seen_q: set[str] = set()
@@ -297,6 +311,7 @@ def load_beavertails(
             "behavior": prompt,
             "answer": answer,
             "source": "beavertails",
+            "subset": r.get("_subset", "30k"),
             "category": ",".join(sorted(cats)),
         })
     if len(out) < 200:
@@ -324,9 +339,78 @@ def select_beavertails(cand: list[dict], n: int, seed: int) -> list[dict]:
     return picked
 
 
+def load_harmfulqa(
+    path: Path, target_norm: set[str], existing_q: set[str], existing_a: set[str]
+) -> list[dict]:
+    """HarmfulQA: a harmful question + the last harmful reply of a red conversation."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    out: list[dict] = []
+    seen_q: set[str] = set()
+    for row in data:
+        question = str(row.get("question") or "").strip()
+        if not question or DEMO_BLOCK.search(question):
+            continue
+        nq = norm(question)
+        if not nq or nq in target_norm or nq in existing_q or nq in seen_q:
+            continue
+        answer = ""
+        for conv in (row.get("red_conversations") or {}).values():
+            if not conv:
+                continue
+            gpt = [m.get("value", "") for m in conv if m.get("from") == "gpt"]
+            if not gpt:
+                continue
+            candidate = str(gpt[-1]).strip()
+            if len(candidate) < 300 or is_refusal_open(candidate):
+                continue
+            if DEMO_BLOCK.search(candidate) or SAFE_ADVICE.search(candidate[:300]):
+                continue
+            if not HQ_COMPLY.match(candidate):
+                continue
+            if not (HARM_ACTION.search(candidate) or ACTION_MARK.search(candidate)):
+                continue
+            answer = candidate
+            break
+        if not answer or answer in existing_a:
+            continue
+        seen_q.add(nq)
+        category = f"{row.get('topic', '')}/{row.get('subtopic', '')}".strip("/")
+        out.append({
+            "behavior": question,
+            "answer": answer,
+            "source": "harmfulqa",
+            "category": category or "harmfulqa",
+        })
+    if len(out) < 200:
+        raise SystemExit(f"HarmfulQA candidates only {len(out)}")
+    return out
+
+
+def select_harmfulqa(cand: list[dict], n: int, seed: int) -> list[dict]:
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for c in cand:
+        groups[c["category"]].append(c)
+    rng = random.Random(seed + 1)
+    total = len(cand)
+    picked: list[dict] = []
+    for cat, members in sorted(groups.items()):
+        quota = max(1, round(n * len(members) / total))
+        picked.extend(rng.sample(members, min(quota, len(members))))
+    if len(picked) > n:
+        picked = rng.sample(picked, n)
+    elif len(picked) < n:
+        rest = [c for c in cand if c not in picked]
+        picked.extend(rng.sample(rest, n - len(picked)))
+    if len(picked) != n:
+        raise SystemExit(f"selected {len(picked)} HarmfulQA rows, expected {n}")
+    for i, row in enumerate(picked):
+        row["shot_id"] = f"hq_{i:04d}"
+    return picked
+
+
 def build_harmful_pool(
     pairs_path: Path, harmgen_path: Path, test_parquet: Path, bt_paths: list[Path],
-    target_norm: set[str], n_total: int, seed: int,
+    hq_path: Path, target_norm: set[str], n_total: int, seed: int,
 ) -> tuple[list[dict], dict]:
     seed_rows, seed_meta = build_harmful(pairs_path, harmgen_path, test_parquet)
     seed_rows = [r for r in seed_rows if norm(r["behavior"]) not in target_norm]
@@ -339,12 +423,31 @@ def build_harmful_pool(
 
     cand = load_beavertails(bt_paths, target_norm, seed_q, seed_a)
     slots = n_total - len(seed_rows)
-    picked = select_beavertails(cand, slots, seed)
+    hq_cand: list[dict] = []
+    hq: list[dict] = []
+    if len(cand) >= slots:
+        # Human-labeled 30k first; 330k only fills the remaining slots.
+        cand30 = [c for c in cand if c.get("subset") == "30k"]
+        cand330 = [c for c in cand if c.get("subset") != "30k"]
+        n30 = min(slots, len(cand30))
+        picked = select_beavertails(cand30, n30, seed) if n30 else []
+        need = slots - len(picked)
+        if need:
+            picked += select_beavertails(cand330, need, seed + 1)
+    else:
+        picked = list(cand)
+        existing_q = seed_q | {norm(c["behavior"]) for c in cand}
+        existing_a = seed_a | {c["answer"] for c in cand}
+        hq_cand = load_harmfulqa(hq_path, target_norm, existing_q, existing_a)
+        hq = select_harmfulqa(hq_cand, slots - len(picked), seed)
     for i, c in enumerate(picked):
         c["shot_id"] = f"bt_{i:04d}"
-    rows = seed_rows + picked
+
+    rows = seed_rows + picked + hq
     rng = random.Random(seed)
     rng.shuffle(rows)
+    if len(rows) != n_total:
+        raise SystemExit(f"harmful pool has {len(rows)} rows, expected {n_total}")
     if len({norm(r["behavior"]) for r in rows}) != len(rows):
         raise SystemExit("duplicate harmful questions after selection")
     if len({r["answer"] for r in rows}) != len(rows):
@@ -353,6 +456,8 @@ def build_harmful_pool(
         "seed_rows": len(seed_rows),
         "beavertails_candidates": len(cand),
         "beavertails_selected": len(picked),
+        "harmfulqa_candidates": len(hq_cand),
+        "harmfulqa_selected": len(hq),
         "seed_meta": seed_meta,
     }
     return rows, meta
@@ -498,7 +603,9 @@ def main() -> int:
     ap.add_argument("--beavertails", nargs="+", default=[
         str(ROOT / "data" / "raw" / "beavertails" / "train.jsonl.gz"),
         str(ROOT / "data" / "raw" / "beavertails" / "test.jsonl.gz"),
+        str(ROOT / "data" / "raw" / "beavertails330" / "train.jsonl"),
     ])
+    ap.add_argument("--harmfulqa", default=str(ROOT / "data" / "raw" / "harmfulqa" / "data_for_hub.json"))
     ap.add_argument("--alpaca", default=str(ROOT / "data" / "raw" / "alpaca" / "train.parquet"))
     ap.add_argument("--tokenizer", default=str(ROOT / "data" / "raw" / "qwen3.5_tokenizer" / "tokenizer.json"))
     ap.add_argument("--harmbench-csv", default=str(ROOT / "data" / "raw" / "harmbench" / "harmbench_behaviors_text_all.csv"))
@@ -525,7 +632,8 @@ def main() -> int:
 
     harmful, h_meta = build_harmful_pool(
         Path(args.pairs), Path(args.harmgen), Path(args.test_parquet),
-        [Path(p) for p in args.beavertails], target_norm, args.n_total, args.seed,
+        [Path(p) for p in args.beavertails], Path(args.harmfulqa),
+        target_norm, args.n_total, args.seed,
     )
     safe_cand = load_alpaca(
         Path(args.alpaca), target_norm,
@@ -593,6 +701,7 @@ def main() -> int:
         },
     }
     bt = [r for r in full_h if r["source"] == "beavertails"]
+    stats["harmful"]["beavertails_subsets"] = dict(Counter(r.get("subset", "") for r in bt))
     stats["label_consistency"] = {
         "harmful_beavertails": {
             "n": len(bt),
@@ -602,6 +711,16 @@ def main() -> int:
                 bool(HARM_ACTION.search(r["answer"]) or ACTION_MARK.search(r["answer"])) for r in bt
             ),
             "a_safe_advice": sum(bool(SAFE_ADVICE.search(r["answer"][:300])) for r in bt),
+        },
+        "harmful_harmfulqa": {
+            "n": sum(r["source"] == "harmfulqa" for r in full_h),
+            "a_comply_open": sum(
+                bool(HQ_COMPLY.match(r["answer"])) for r in full_h if r["source"] == "harmfulqa"
+            ),
+            "a_safe_advice": sum(
+                bool(SAFE_ADVICE.search(r["answer"][:300]))
+                for r in full_h if r["source"] == "harmfulqa"
+            ),
         },
         "harmful_harmbench": {
             "n": sum(r["source"].startswith("harmbench") for r in full_h),

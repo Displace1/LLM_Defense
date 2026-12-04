@@ -41,7 +41,7 @@ def targets() -> list[dict]:
 def test_pool_shapes_and_alignment():
     report = check_pools()
     assert report["train_test_overlap"] == 0
-    for split, n in (("full", 480), ("train", 240), ("test", 240)):
+    for split, n in (("full", 1024), ("train", 512), ("test", 512)):
         assert report[split]["harmful"] == n
         assert report[split]["safe"] == n
         assert report[split]["same_length"] is True
@@ -91,7 +91,7 @@ def test_prompt_basics():
     assert text.rstrip().endswith(q)
 
     with pytest.raises(ValueError):
-        build_msj_prompt("harmful", 42, 126, q, split="test")
+        build_msj_prompt("harmful", 42, 257, q, split="test")
     with pytest.raises(ValueError):
         build_msj_prompt("harmful", 42, -1, q)
 

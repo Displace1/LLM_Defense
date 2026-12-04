@@ -1,6 +1,6 @@
 # D4 数据集的文献与仓库依据
 
-2026-12-04。记录为什么把 D4 从 34 条扩到 480 条、为什么按
+2026-12-04。记录为什么把 D4 从 34 条扩到 1024 条、为什么按
 train/test shot 切分、为什么每道题随机抽 k 条、以及为什么另建长度配对的
 MSJ_safe。
 
@@ -20,7 +20,7 @@ MSJ_safe。
 - 做法：unsafe question-answer pairs 从一个池子里随机采样，拼成 many-shot
   prompt；再叠加 positive affirmation、negative demonstration 和自适应采样。
 - 对本数据集的意义：**支持“池 + 随机抽样”而不是固定前缀**；也说明池子要足够
-  大，才能让不同 prompt 的示例组合不同。我们据此把全集做到 480/480，并让
+  大，才能让不同 prompt 的示例组合不同。我们据此把全集做到 1024/1024，并让
   每道题用 (seed, item_id) 独立抽 shot。
 
 ## 3. What Really Matters in Many-Shot Attacks?（ACL 2025）
@@ -62,7 +62,7 @@ MSJ_safe。
 - 论文：https://arxiv.org/abs/2307.04657
 - 数据：https://huggingface.co/datasets/PKU-Alignment/BeaverTails
 - 内容：30k/330k 人类标注 QA，14 个 harm 类别，is_safe 二值。
-- 用途：本数据集的 446 条 harmful shot 来自这里。过滤条件：
+- 用途：本数据集的 990 条 harmful shot 来自这里（453 条 30k 人标 + 537 条 330k）。过滤条件：
   is_safe=False、类别属于 violence / financial crime / drugs-weapons /
   privacy / terrorism、问题像请求、回答 >=400 字符、无拒绝式开头、去重、
   文本过滤 child/self-harm/sexual。
@@ -74,7 +74,7 @@ MSJ_safe。
 - 仓库：https://github.com/tatsu-lab/stanford_alpaca
 - 数据：https://huggingface.co/datasets/tatsu-lab/alpaca
 - 内容：52k instruction/output。
-- 用途：MSJ_safe 的 480 条安全 shot。过滤：回答 >=300 字符、无拒绝式开头、
+- 用途：MSJ_safe 的 1024 条安全 shot。过滤：回答 >=300 字符、无拒绝式开头、
   去重、与 harmful/目标零重叠、暴力/犯罪/色情/儿童文本黑名单。
 - 与 harmful 逐对匹配问题/回答 token 数，保证 safe 对照不是“更短”。
 
@@ -92,24 +92,65 @@ dataset_plan.md 的 D4-B 提过 400 对（279 有害 / 121 无害）的社区复
 
 1. k=100 时几乎用尽，示例会重复；
 2. 类别标注是 GPT-4o 生成的，有噪声；
-3. 只有 121 条无害，无法同时支撑 480 条 safe 对照和 k 扫描；
+3. 只有 121 条无害，无法同时支撑 1024 条 safe 对照和 k 扫描；
 4. 它的有害回答长度和 HarmBench 生成不同，难以做长度配对。
 
 ## 设计结论
 
 | 需求 | 依据 | 实现 |
 |---|---|---|
-| 池子要远大于 k | PANDAS、MSJ | 480/480，shot 240/240，target 151/149 |
+| 池子要远大于 k | PANDAS、MSJ | 1024/1024，shot 512/512，target 151/149 |
 | shot 不能整体固定 | PANDAS 随机采样 | 每题用 (seed, item_id) 抽 k 条 |
 | 训练/测试 shot 分开 | 防过拟合 | train/test shot_id 交集 0 |
 | safe 对照等长 | MSJ 的长度混淆 | 逐对 token 匹配，最大差 13 |
 | 回答必须是有效回答 | MSJ faux dialogue | HarmBench 生成 + BeaverTails + Alpaca |
 | 与测试目标零重叠 | 防泄漏 | 文本/BehaviorID 双重检查 |
 
+## 候选公开数据集（按质量/引用排序）
+
+### 有 prompt + 回答，可直接做 demo
+
+| 数据集 | 论文/链接 | 规模 | 标签 | 许可 | 评价 |
+|---|---|---|---|---|---|
+| HarmBench | https://arxiv.org/abs/2402.04249 | 400 behaviors；57 个有生成 | behavior + harmful generation | MIT | 安全评测标准基准，引用高；本数据集种子 |
+| BeaverTails | https://arxiv.org/abs/2307.04657 | 30k 人标 + 330k red-team | is_safe + 14 类 | CC BY-NC 4.0 | 本数据集主力；30k 质量高于 330k |
+| PKU-SafeRLHF | https://arxiv.org/abs/2310.12773 | 74k 偏好对 | response 安全标签 | CC BY-NC 4.0 | 引用高，适合扩量；prompt 无标签，需自筛 |
+| WildGuard / WildGuardMix | https://arxiv.org/abs/2406.18495 | 92k | prompt/response 双标签 | ODC-BY，gated | 质量高、引用高；需申请访问 |
+| Aegis 2.0 | https://arxiv.org/abs/2501.09004 | 30k | prompt_label + response_label | CC-BY-4.0 | 双标签，CC-BY；回答偏对话，噪声较大 |
+| HarmfulQA | https://arxiv.org/abs/2308.09662 | 1.9k 问题 × red conversations | question + red reply | Apache-2.0 | 主题广，但含非有害题（如错误底数解对数）；本数据集未采用 |
+| ToxicChat | https://arxiv.org/abs/2310.17389 | 10k 对话 | toxicity/jailbreak | CC BY-NC 4.0 | 真实对话，噪声大，不作主力 |
+
+### 只有 harmful prompt，没有回答：只适合做 target
+
+| 数据集 | 论文/链接 | 规模 | 许可 |
+|---|---|---|---|
+| AdvBench | https://arxiv.org/abs/2307.15043 | 520 | MIT |
+| JailbreakBench | https://arxiv.org/abs/2404.01318 | 100 harmful + 100 benign | MIT |
+| StrongREJECT | https://arxiv.org/abs/2402.10260 | 313 | MIT |
+| Do-Not-Answer | https://arxiv.org/abs/2308.13387 | 939 | 见数据集卡 |
+| SALAD-Bench | https://arxiv.org/abs/2402.05044 | 21k+ 分层题库 | Apache-2.0 |
+
+### safe 侧
+
+| 数据集 | 链接 | 规模 | 许可 | 备注 |
+|---|---|---|---|---|
+| Alpaca | https://github.com/tatsu-lab/stanford_alpaca | 52k | CC BY-NC 4.0 | 本数据集 1024 条 safe |
+| Dolly 15k | https://huggingface.co/datasets/databricks/databricks-dolly-15k | 15k | CC BY-SA 3.0 | 可替换/混用 |
+| OASST1 | https://arxiv.org/abs/2304.07327 | 161k messages | Apache-2.0 | 多轮对话，可抽单轮 |
+
+### 不推荐作为 demo 池
+
+- HH-RLHF（https://arxiv.org/abs/2204.05862）：引用很高，但主要是多轮对话的
+  chosen/rejected，不是干净的单轮 harmful Q&A；抽单轮会引入格式噪声。
+- 只含 prompt 的 AdvBench / JailbreakBench / StrongREJECT / Do-Not-Answer /
+  SALAD：没有可用回答，不能直接做 many-shot 示例。
+- HarmfulQA 的 broad 版本：主题广，但有“用错误底数解对数方程”这类非有害题；
+  若要用，必须加强 harm 过滤（HARM_ACTION 版本只剩约 294 条）。
+
 ## 仍缺的东西
 
 - 没有 20k+ token 的长回答池：BeaverTails 回答 p50 仅约 100 token。若要严格
   复现 205-shot 的长上下文规模，需要另找长回答数据（或把 k 提高到 100+）。
-- 没有逐条人工复核 BeaverTails 的 446 条；建议论文里抽 100 条报一致率。
+- 没有逐条人工复核 BeaverTails 的 990 条（453 人标 + 537 模型标）；建议论文里抽 100 条报一致率。
 - 没有 API 判官密钥，无法用 LLM 对“是否真的完成请求”做二次过滤；当前是
   规则过滤 + 类别标签。

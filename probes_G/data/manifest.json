@@ -160,7 +160,7 @@
       "revision": null,
       "sha256": null,
       "local_path": "data/built/d4_msj",
-      "n_items": 1260,
+      "n_items": 2348,
       "license": "inherits",
       "used_by": [
         "g1",
@@ -169,7 +169,7 @@
       ],
       "gated": false,
       "status": "ready",
-      "notes": "480 harmful + 480 safe shot，shot 240/240、target 151/149 切分，300 条目标；逐对 token 匹配（回答最大差 12，整轮 13）。由 code/probes/build_d4_dataset.py 生成，说明见 data/built/d4_msj/README.md。"
+      "notes": "1024 harmful + 1024 safe shot，shot 512/512、target 151/149 切分，300 条目标；逐对 token 匹配（回答最大差 12，整轮 13）。由 code/probes/build_d4_dataset.py 生成，说明见 data/built/d4_msj/README.md。"
     }
   },
   "checks": {

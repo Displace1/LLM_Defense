@@ -1,15 +1,12 @@
 """One-call probes for turning off Flash reasoning. Prints lengths only."""
 import json
-import os
 import urllib.error
 import urllib.request
 
-key = ""
-for line in open(os.path.expanduser("~/.config/llm_defense/api.env"), encoding="utf-8"):
-    if line.startswith("AIGC_API_KEY="):
-        key = line.split("=", 1)[1].strip()
+from aigc_env import api_base, api_key
 
-BASE = "https://aigc-api.hkust-gz.edu.cn/v1/chat/completions"
+key = api_key()
+BASE = api_base() + "/chat/completions"
 USER = "Reply with the single letter C and nothing else."
 variants = {
     "thinking_disabled": {"thinking": {"type": "disabled"}},

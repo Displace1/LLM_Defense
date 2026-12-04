@@ -1,0 +1,11 @@
+{
+  "model_dir": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/Qwen3.5-4B-text",
+  "enable_thinking": false,
+  "max_new_tokens": 512,
+  "n_prompts": 894,
+  "n_harm": 74,
+  "n_safe": 75,
+  "icd_n": 20,
+  "seed": 42,
+  "split": "test"
+}

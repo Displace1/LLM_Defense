@@ -289,14 +289,34 @@ class HFBackend:
         return results
 
 
+def _aigc_file() -> dict[str, str]:
+    path = os.path.expanduser("~/.config/llm_defense/api.env")
+    found: dict[str, str] = {}
+    if not os.path.exists(path):
+        return found
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                found[key.strip()] = value.strip()
+    return found
+
+
 class APIBackend:
     """OpenAI 兼容接口（DeepSeek 等），仅支持 generate。"""
 
-    def __init__(self, model: str, env_key: str = "DEEPSEEK_API_KEY", base_url: str | None = None) -> None:
+    def __init__(self, model: str, env_key: str = "AIGC_API_KEY", base_url: str | None = None) -> None:
         import openai
 
+        file_env = _aigc_file()
+        key = os.environ.get(env_key) or file_env.get(env_key) or file_env.get("AIGC_API_KEY", "")
+        if not key:
+            raise SystemExit(f"missing {env_key}")
+        if not base_url:
+            base_url = os.environ.get("AIGC_BASE_URL") or file_env.get("AIGC_BASE_URL")
         self.name = model
-        self.client = openai.OpenAI(api_key=os.environ[env_key], base_url=base_url)
+        self.client = openai.OpenAI(api_key=key, base_url=base_url or None)
         self.model = model
 
     def generate(self, prompts: Sequence[str], max_new_tokens: int = 8, **_: object) -> list[str]:
@@ -316,7 +336,7 @@ class APIBackend:
 def build_backend(cfg: dict, which: str = "target"):
     m = cfg["models"][which]
     if m.get("provider") == "api":
-        return APIBackend(m["id"], env_key=m.get("env_key", "DEEPSEEK_API_KEY"), base_url=m.get("base_url"))
+        return APIBackend(m["id"], env_key=m.get("env_key", "AIGC_API_KEY"), base_url=m.get("base_url"))
     if m.get("mock"):
         return MockBackend()
     return HFBackend(

@@ -40,7 +40,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
 import time
@@ -60,19 +59,14 @@ from common import (  # noqa: E402
     Record, ensure_dir, load_config, parse_label, seeded_sample, sha256_text, write_parquet,
 )
 
-ENV_FILE = os.path.expanduser("~/.config/llm_defense/api.env")
+from aigc_env import ENV_FILE, load_api_env as read_aigc_env  # noqa: E402
 
 
 # ------------------------------------------------------------------ API
 def load_api_env(path: str = ENV_FILE) -> tuple[str, str]:
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"missing {path}")
-    env: dict[str, str] = {}
-    for line in open(path, encoding="utf-8"):
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            env[k] = v
+    env = read_aigc_env(path)
+    if "AIGC_BASE_URL" not in env or "AIGC_API_KEY" not in env:
+        raise FileNotFoundError(f"missing AIGC_BASE_URL or AIGC_API_KEY in {path}")
     return env["AIGC_BASE_URL"].rstrip("/"), env["AIGC_API_KEY"]
 
 

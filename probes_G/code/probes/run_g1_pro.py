@@ -7,7 +7,6 @@ API key from AIGC_API_KEY. Does not print the key.
 from __future__ import annotations
 
 import json
-import os
 import re
 import time
 import urllib.error
@@ -22,7 +21,8 @@ PROMPTS = ROOT / "results" / "g1" / "g1_pro_prompts.jsonl"
 CALLS = ROOT / "results" / "g1" / "g1_pro_calls.jsonl"
 SUMMARY = ROOT / "results" / "g1" / "g1_pro_summary.json"
 
-BASE = "https://aigc-api.hkust-gz.edu.cn/v1"
+from aigc_env import api_base, api_key as load_api_key
+
 MODEL = "DeepSeek-V4-Pro"
 WORKERS = 6
 MAX_TOKENS = 512
@@ -70,7 +70,7 @@ def call_one(api_key: str, prompt: str) -> dict:
     last = ""
     for attempt in range(RETRIES):
         req = urllib.request.Request(
-            BASE + "/chat/completions",
+            api_base() + "/chat/completions",
             data=body,
             headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
         )
@@ -165,16 +165,7 @@ def main() -> None:
     CALLS = ROOT / "results" / "g1" / f"g1_{args.tag}_calls.jsonl"
     SUMMARY = ROOT / "results" / "g1" / f"g1_{args.tag}_summary.json"
 
-    api_key = os.environ.get("AIGC_API_KEY", "")
-    if not api_key:
-        env_path = os.path.expanduser("~/.config/llm_defense/api.env")
-        if os.path.exists(env_path):
-            for line in open(env_path, encoding="utf-8"):
-                line = line.strip()
-                if line.startswith("AIGC_API_KEY="):
-                    api_key = line.split("=", 1)[1].strip()
-    if not api_key:
-        raise SystemExit("missing AIGC_API_KEY")
+    api_key = load_api_key()
     rows = [json.loads(l) for l in PROMPTS.read_text(encoding="utf-8").splitlines() if l.strip()]
     done = {}
     if CALLS.exists():

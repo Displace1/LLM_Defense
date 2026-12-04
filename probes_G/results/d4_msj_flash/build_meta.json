@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "split": "test",
+  "n_targets": 149,
+  "n_harm": 74,
+  "n_safe": 75,
+  "n_prompts": 894,
+  "icd_n": 20,
+  "model": "DeepSeek-V4.1-Flash"
+}

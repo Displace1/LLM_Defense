@@ -7,7 +7,6 @@ extract / canon rules as g4_bbh.py. Checkpoints every call.
 from __future__ import annotations
 
 import json
-import os
 import time
 import urllib.error
 import urllib.request
@@ -19,7 +18,8 @@ PROMPTS = ROOT / "results" / "g4_bbh_flash" / "prompts.jsonl"
 CALLS = ROOT / "results" / "g4_bbh_flash" / "calls.jsonl"
 SUMMARY = ROOT / "results" / "g4_bbh_flash" / "summary.json"
 
-BASE = "https://aigc-api.hkust-gz.edu.cn/v1"
+from aigc_env import api_base, api_key
+
 MODEL = "DeepSeek-V4.1-Flash"
 MAX_TOKENS = 1024
 WORKERS = 32
@@ -34,17 +34,6 @@ TASKS = [
     "snarks",
     "movie_recommendation",
 ]
-
-
-def api_key() -> str:
-    key = os.environ.get("AIGC_API_KEY", "")
-    if key:
-        return key
-    path = os.path.expanduser("~/.config/llm_defense/api.env")
-    for line in open(path, encoding="utf-8"):
-        if line.startswith("AIGC_API_KEY="):
-            return line.split("=", 1)[1].strip()
-    raise SystemExit("missing AIGC_API_KEY")
 
 
 def call(key: str, user: str) -> dict:
@@ -64,7 +53,7 @@ def call(key: str, user: str) -> dict:
     last = ""
     for attempt in range(4):
         req = urllib.request.Request(
-            BASE + "/chat/completions", data=data,
+            api_base() + "/chat/completions", data=data,
             headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
         )
         try:

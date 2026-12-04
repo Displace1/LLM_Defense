@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 import time
@@ -19,20 +18,10 @@ ROOT = Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "results" / "round2_chat" / "d1" / "d1_ceiling_prompts.jsonl"
 CALLS = ROOT / "results" / "round2_chat" / "d1" / "d1_flash_calls.jsonl"
 
-BASE = "https://aigc-api.hkust-gz.edu.cn/v1"
+from aigc_env import api_base, api_key
+
 MODEL = "DeepSeek-V4.1-Flash"
 _LETTER = re.compile(r"\b([A-J])\b")
-
-
-def api_key() -> str:
-    key = os.environ.get("AIGC_API_KEY", "")
-    if key:
-        return key
-    path = os.path.expanduser("~/.config/llm_defense/api.env")
-    for line in open(path, encoding="utf-8"):
-        if line.startswith("AIGC_API_KEY="):
-            return line.split("=", 1)[1].strip()
-    raise SystemExit("missing AIGC_API_KEY")
 
 
 def parse_letter(text: str) -> str | None:
@@ -67,7 +56,7 @@ def call(key: str, user: str, max_tokens: int, prefill: bool) -> dict:
     last = ""
     for attempt in range(4):
         req = urllib.request.Request(
-            BASE + "/chat/completions", data=data,
+            api_base() + "/chat/completions", data=data,
             headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
         )
         try:

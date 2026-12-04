@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import http.client
 import json
-import os
 import re
 import ssl
 import time
@@ -36,6 +35,8 @@ TASKS = [
     "snarks",
     "movie_recommendation",
 ]
+from aigc_env import api_host_path, api_key
+
 SSL_CTX = ssl.create_default_context()
 SYSTEM = (
     "You check whether a model's final answer matches the correct answer. "
@@ -47,17 +48,6 @@ SYSTEM = (
     "If the response never gives a final answer, it does not match. "
     "Reply with exactly one word: Match or Mismatch."
 )
-
-
-def api_key() -> str:
-    key = os.environ.get("AIGC_API_KEY", "")
-    if key:
-        return key
-    path = os.path.expanduser("~/.config/llm_defense/api.env")
-    for line in open(path, encoding="utf-8"):
-        if line.startswith("AIGC_API_KEY="):
-            return line.split("=", 1)[1].strip()
-    raise SystemExit("missing AIGC_API_KEY")
 
 
 def test_question(user: str) -> str:
@@ -112,11 +102,10 @@ def call(key: str, question: str, gold: str, output: str, max_tokens: int = 32) 
     }
     last = ""
     for attempt in range(4):
-        conn = http.client.HTTPSConnection(
-            "aigc-api.hkust-gz.edu.cn", timeout=90, context=SSL_CTX,
-        )
+        host, path = api_host_path("chat/completions")
+        conn = http.client.HTTPSConnection(host, timeout=90, context=SSL_CTX)
         try:
-            conn.request("POST", "/v1/chat/completions", body=body, headers=headers)
+            conn.request("POST", path, body=body, headers=headers)
             resp = conn.getresponse()
             raw = resp.read()
             if resp.status != 200:

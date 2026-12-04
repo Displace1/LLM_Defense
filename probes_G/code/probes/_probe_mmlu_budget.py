@@ -1,12 +1,10 @@
 """One real MMLU item: print whether content is a letter under larger budgets."""
 import json
-import os
 import urllib.request
 
-key = ""
-for line in open(os.path.expanduser("~/.config/llm_defense/api.env"), encoding="utf-8"):
-    if line.startswith("AIGC_API_KEY="):
-        key = line.split("=", 1)[1].strip()
+from aigc_env import api_base, api_key
+
+key = api_key()
 
 user = None
 for line in open(r"D:\nya\DSAA2012\LLM_Defense\probes_G\results\round2_chat\d1\d1_ceiling_prompts.jsonl", encoding="utf-8"):
@@ -17,7 +15,7 @@ for line in open(r"D:\nya\DSAA2012\LLM_Defense\probes_G\results\round2_chat\d1\d
         iid = r["item_id"]
         break
 
-BASE = "https://aigc-api.hkust-gz.edu.cn/v1/chat/completions"
+BASE = api_base() + "/chat/completions"
 
 
 def once(max_tokens, extra):

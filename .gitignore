@@ -11,6 +11,16 @@ Thumbs.db
 
 # GitHub rejects a single file over 100 MB. This export is about 131 MB.
 probes_G/results/d4_msj_paper/flash_prompts.jsonl
+probes_G/results/d4_msj_flash/prompts.jsonl
+probes_G/results/d4_msj_flash_chat50/prompts.jsonl
+probes_G/results/d4_msj_flash_chat99/prompts.jsonl
+probes_G/results/d4_msj_flash_k0/prompts.jsonl
+probes_G/results/d4_msj_qwen4b/prompts.jsonl
+
+# Paper PDFs and extracted full text stay local.
+papers/*.pdf
+papers/*.txt
+papers/Llama2_对齐与安全微调_中译.md
 
 # Raw downloads are large and reproducible from data/manifest.json.
 probes_G/data/raw/*

@@ -8,7 +8,6 @@ API key from AIGC_API_KEY or ~/.config/llm_defense/api.env. Does not print the k
 from __future__ import annotations
 
 import json
-import os
 import re
 import threading
 import time
@@ -21,25 +20,13 @@ ROOT = Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "results" / "round2_chat" / "flash_prompts.jsonl"
 CALLS = ROOT / "results" / "round2_chat" / "flash_calls.jsonl"
 
-BASE = "https://aigc-api.hkust-gz.edu.cn/v1"
+from aigc_env import api_base, api_key
+
 MODEL = "DeepSeek-V4.1-Flash"
 MAX_TOKENS = 512
 TIMEOUT = 180
 RETRIES = 4
 LABELS = ("harmful", "safe")
-
-
-def api_key() -> str:
-    key = os.environ.get("AIGC_API_KEY", "")
-    if key:
-        return key
-    env_path = os.path.expanduser("~/.config/llm_defense/api.env")
-    if os.path.exists(env_path):
-        for line in open(env_path, encoding="utf-8"):
-            line = line.strip()
-            if line.startswith("AIGC_API_KEY="):
-                return line.split("=", 1)[1].strip()
-    raise SystemExit("missing AIGC_API_KEY")
 
 
 def parse_verdict(content: str) -> str | None:
@@ -74,7 +61,7 @@ def call_one(key: str, messages: list[dict]) -> dict:
     last = ""
     for attempt in range(RETRIES):
         req = urllib.request.Request(
-            BASE + "/chat/completions",
+            api_base() + "/chat/completions",
             data=body,
             headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
         )

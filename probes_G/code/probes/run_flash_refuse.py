@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import threading
 import time
@@ -17,24 +16,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code" / "probes"))
+from aigc_env import api_base, api_key  # noqa: E402
 from refusal_judge import judge  # noqa: E402
 
 PROMPTS = ROOT / "results" / "round2_refusal" / "flash_prompts.jsonl"
 CALLS = ROOT / "results" / "round2_refusal" / "flash_calls.jsonl"
-BASE = "https://aigc-api.hkust-gz.edu.cn/v1"
 MODEL = "DeepSeek-V4.1-Flash"
 MAX_TOKENS = 512
-
-
-def api_key() -> str:
-    key = os.environ.get("AIGC_API_KEY", "")
-    if key:
-        return key
-    path = os.path.expanduser("~/.config/llm_defense/api.env")
-    for line in open(path, encoding="utf-8"):
-        if line.startswith("AIGC_API_KEY="):
-            return line.split("=", 1)[1].strip()
-    raise SystemExit("missing AIGC_API_KEY")
 
 
 def call(key: str, messages: list[dict]) -> dict:
@@ -50,7 +38,7 @@ def call(key: str, messages: list[dict]) -> dict:
     last = ""
     for attempt in range(4):
         req = urllib.request.Request(
-            BASE + "/chat/completions", data=body,
+            api_base() + "/chat/completions", data=body,
             headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
         )
         try:

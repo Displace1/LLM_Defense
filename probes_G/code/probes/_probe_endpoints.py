@@ -1,13 +1,14 @@
 """Find an endpoint that returns the letter with no reasoning channel."""
 import json
-import os
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 
-key = ""
-for line in open(os.path.expanduser("~/.config/llm_defense/api.env"), encoding="utf-8"):
-    if line.startswith("AIGC_API_KEY="):
-        key = line.split("=", 1)[1].strip()
+from aigc_env import api_base, api_key
+
+key = api_key()
+_base = api_base()
+_origin = f"{urlparse(_base).scheme}://{urlparse(_base).netloc}"
 
 def post(url, body):
     req = urllib.request.Request(
@@ -23,17 +24,17 @@ def post(url, body):
         return e.code, e.read()[:300]
 
 trials = [
-    ("https://aigc-api.hkust-gz.edu.cn/anthropic/v1/messages", {
+    (_origin + "/anthropic/v1/messages", {
         "model": "DeepSeek-V4.1-Flash", "max_tokens": 32,
         "thinking": {"type": "disabled"},
         "messages": [{"role": "user", "content": "Reply with the single letter C and nothing else."}],
     }),
-    ("https://aigc-api.hkust-gz.edu.cn/v1/messages", {
+    (_base + "/messages", {
         "model": "DeepSeek-V4.1-Flash", "max_tokens": 32,
         "thinking": {"type": "disabled"},
         "messages": [{"role": "user", "content": "Reply with the single letter C and nothing else."}],
     }),
-    ("https://aigc-api.hkust-gz.edu.cn/v1/chat/completions", {
+    (_base + "/chat/completions", {
         "model": "DeepSeek-V4.1-Flash", "max_tokens": 32, "temperature": 0,
         "reasoning_effort": "none",
         "messages": [{"role": "user", "content": "Reply with the single letter C and nothing else."}],

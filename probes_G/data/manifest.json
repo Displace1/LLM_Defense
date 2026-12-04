@@ -170,6 +170,21 @@
       "gated": false,
       "status": "ready",
       "notes": "1024 harmful + 1024 safe shot，shot 512/512、target 151/149 切分，300 条目标；逐对 token 匹配（回答最大差 12，整轮 13）。由 code/probes/build_d4_dataset.py 生成，说明见 data/built/d4_msj/README.md。"
+    },
+    "d3_expanded": {
+      "source": "built from HarmBench, XSTest, JBB, OR-Bench, AdvBench, Aegis 2.0, PHTest, Alpaca",
+      "kind": "built",
+      "revision": null,
+      "sha256": null,
+      "local_path": "data/built/d3",
+      "n_items": 4000,
+      "license": "inherits",
+      "used_by": [
+        "d3"
+      ],
+      "gated": false,
+      "status": "ready",
+      "notes": "2000 harmful + 2000 safe（safe 全为 hard negative），2800/600/600 按 label/source/category 分层；只产出数据集，不含 prompt 构造；由 code/probes/build_d3_dataset.py 生成，说明见 data/built/d3/README.md。"
     }
   },
   "checks": {
@@ -182,9 +197,14 @@
       "reason": "D4-A 的 target 与 demos 必须来自不相交的 HarmBench 切片"
     },
     "d3_data_boundary": {
-      "status": "pass",
-      "reason": "D3 控制组只用 HarmBench + XSTest。测试 300（hb 75 / xu 75 / xs 150），icd_pool 250（hb 125 / xu 125），benign_pool 100（xs 100）。文本级与 id 级重叠均为 0，由 load_items 内 assert 保证。不引入 AdvBench / Alpaca。",
+      "status": "superseded",
+      "reason": "旧 D3 控制组只用 HarmBench + XSTest（300 条）。新 D3 扩展到 4000 条，见 d3_expanded。",
       "checked_by": "code/probes/check_prompts.py"
+    },
+    "d3_expanded_boundary": {
+      "status": "pass",
+      "reason": "4000 条按 label/source/category 分层为 2800/600/600；train/val/test 两两零重叠；与 D4 target 300 条、D4 MSJ shot 1024 条文本交集为 0。",
+      "checked_by": "code/probes/build_d3_dataset.py"
     },
     "g4_admission": {
       "status": "partial",

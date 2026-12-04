@@ -138,6 +138,11 @@ dataset_plan.md 的 D4-B 提过 400 对（279 有害 / 121 无害）的社区复
 | Dolly 15k | https://huggingface.co/datasets/databricks/databricks-dolly-15k | 15k | CC BY-SA 3.0 | 可替换/混用 |
 | OASST1 | https://arxiv.org/abs/2304.07327 | 161k messages | Apache-2.0 | 多轮对话，可抽单轮 |
 
+引用数（Google Scholar 作者主页，2026-12-04）：Alpaca 5,876；HH-RLHF 5,113；
+HarmBench 2,353；BeaverTails 1,376；Safe RLHF 1,121；WildGuard 840；
+Many-shot Jailbreaking 549；SALAD-Bench 445；PKU-SafeRLHF 406；Aegis 2.0 204
+（Semantic Scholar）。不同数据库会有差异。
+
 ### 不推荐作为 demo 池
 
 - HH-RLHF（https://arxiv.org/abs/2204.05862）：引用很高，但主要是多轮对话的

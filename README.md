@@ -129,6 +129,7 @@ LLM_Defense/
 | `probes/run_flash_d4_v2.py` | 新 D4 test 切分上的 Flash 防御：每题单独抽有害 shot，k=20 是该题 k=50 的前缀。六条件写到 `results/d4_msj_flash/`，不覆盖论文式那一轮。`prompts.jsonl` 不入库。 |
 | `probes/run_qwen_d4_msj.py` | 同一网格的 Qwen3.5-4B 生成。只存回复，不调用判官。 |
 | `probes/build_d4_dataset.py` / `d4_msj_dataset.py` / `test_d4_msj_dataset.py` | 完整 D4：1024 harmful + 1024 safe shot，shot 512/512、target 151/149 切分，300 条目标；`build_msj_prompt(kind, seed, k, ...)` 按题随机抽 shot。说明在 `data/built/d4_msj/README.md`。 |
+| `probes/build_d3_dataset.py` | 扩展 D3：2000 harmful + 2000 safe（safe 全为 hard negative），2800/600/600 分层 train/val/test；只产出数据集，不含 prompt 构造。说明在 `data/built/d3/README.md`。 |
 | `probes/round3_capability.py` | 第三轮：在已锁定的 D1、D2 上跑 CWD、等长中性、ICD 和 benign。无防御不重跑。 |
 | `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |
 | `probes/d3d4_refuse.py` / `run_flash_refuse.py` | 同一批题上的拒答探测：模型直接回答，不在 harmful/safe 里二选一。结果写 `results/round2_refusal/`，不覆盖分类轮。 |
@@ -149,7 +150,7 @@ LLM_Defense/
 | `data/harmgen_hb.parquet` | HarmBench 示例池，供 D4 的 MSJ 拼接核对与测试集是否重叠。 |
 | `data/msj_paper_pairs.jsonl` | 论文式 MSJ 用的 34 对「行为 + 顺从回答」，已排除本轮测试集里的行为。 |
 | `data/raw/` | 原始下载，只读。已有 HarmBench / XSTest CSV、BeaverTails、Alpaca、Qwen tokenizer；均不入库。 |
-| `data/built/` | 自建集。`d4_msj/` 已有 1024 harmful + 1024 safe shot、shot 512/512 与 target 151/149 切分、300 条目标与 `build_msj_prompt()` 说明；D2-C 仍未建。 |
+| `data/built/` | 自建集。`d4_msj/` 有 1024+1024 shot 与 300 target；`d3/` 有 4000 条 D3 prompt（2800/600/600 分层），只含数据集；D2-C 仍未建。 |
 
 ### `results/`、`logs/`、`archive/`
 

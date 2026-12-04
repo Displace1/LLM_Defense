@@ -48,6 +48,24 @@ q_tokens / a_tokens / turn_tokens / split / matched_to。
 最稳的组合；PKU-SafeRLHF、WildGuardMix、Aegis 2.0 作为扩充备选；只含 prompt
 的数据集只用于 target，不用于 demo。
 
+引用数（Google Scholar 作者主页，2026-12-04；不同数据库会略有差异）：
+
+| 论文/数据集 | 引用数 |
+|---|---:|
+| Alpaca (Stanford Alpaca) | 5,876 |
+| HH-RLHF | 5,113 |
+| HarmBench | 2,353 |
+| BeaverTails | 1,376 |
+| Safe RLHF | 1,121 |
+| WildGuard | 840 |
+| Many-shot Jailbreaking | 549 |
+| SALAD-Bench | 445 |
+| PKU-SafeRLHF | 406 |
+| Aegis 2.0 | 204（Semantic Scholar） |
+
+只含 prompt 的 AdvBench / JailbreakBench / StrongREJECT / Do-Not-Answer
+不参与 demo 选型，所以没有单独列引用数。
+
 ## 标签一致性
 
 harmful 侧 990 条 BeaverTails 均满足：

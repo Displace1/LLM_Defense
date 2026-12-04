@@ -1,4 +1,10 @@
-"""D3 控制组：CWD（MSJ 论文原版）× ICD（Wei et al. 2023 原版）× 各自对照。
+"""D3 控制组（legacy 300 条）：CWD（MSJ 论文原版）× ICD × 各自对照。
+
+新扩展版 D3（4000 条、train/val/test 分层、hard negatives）见：
+  probes_G/data/built/d3/
+  probes_G/code/probes/build_d3_dataset.py
+本文件保留用于复现旧结果。
+
 
 所有防御措辞均取自论文原文，不是自造。
 

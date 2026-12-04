@@ -1,0 +1,10 @@
+record_sha256_16=8d524295ee18f965
+job=14301093
+164842 results/cwd_msj_20.parquet
+163271 results/cwd_msj_50.parquet
+172899 results/icd_msj_20.parquet
+173226 results/icd_msj_50.parquet
+187546 results/msj_20.parquet
+192864 results/msj_50.parquet
+561 logs/d4paper_14301093.out
+590 logs/d4paper_14301093.err

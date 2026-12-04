@@ -1,0 +1,6 @@
+作业 14303178（r3_cap）
+模型 Qwen/Qwen3.5-4B text-only，bf16，temperature=0，enable_thinking=false
+开始 2026-12-04 00:09:41 CST，结束 05:39:57 CST，耗时 05:30:17，退出码 0
+结果目录 results/round3_capability/
+基线 IFEval 副本 results/ifeval_v2_baseline.parquet（来自集群 results/g4/ifeval_v2.parquet）
+D2 对外数字按模糊匹配从 raw_output 重算。summary.json 里的 D2 acc 是生成脚本的抽取器，不作为本报告的准确率。

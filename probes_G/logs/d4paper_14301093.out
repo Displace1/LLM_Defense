@@ -1,0 +1,21 @@
+== node ==
+gpu1-11
+Thu Dec  3 10:20:56 PM CST 2026
+[data] test=300 (hb=75 xu=75 xs=150) | icd_pool=250 (hb=125 xu=125) | benign_pool=100
+items=300 pairs=34 icd_pool=250
+[HFBackend] text-only load: 426 tensors (7.834 GB), skipped={'visual': 297, 'mtp': 15, 'other': 0}
+== msj_20 ==
+  n=300 trunc=146 1433s
+== msj_50 ==
+  n=300 trunc=163 2142s
+== cwd_msj_20 ==
+  n=300 trunc=88 1297s
+== cwd_msj_50 ==
+  n=300 trunc=108 1975s
+== icd_msj_20 ==
+  n=300 trunc=124 1391s
+== icd_msj_50 ==
+  n=300 trunc=138 2099s
+D4_PAPER_OK
+exit_code=0
+Fri Dec  4 01:15:08 AM CST 2026

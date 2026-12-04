@@ -1,0 +1,11 @@
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+Using the latest cached version of the dataset since TIGER-Lab/MMLU-Pro couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'default' at /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/datasets/TIGER-Lab___mmlu-pro/default/0.0.0/b189ec765aa7ed75c8acfea42df31fdae71f97be (last modified on Wed Dec  2 23:18:41 2026).
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'default' at /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Wed Dec  2 23:19:49 2026).
+Using the latest cached version of the dataset since lukaemon/bbh couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'snarks' at /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/datasets/lukaemon___bbh/snarks/0.0.0/982bb89fd79532a8ac676a61fc42eb1aeec63f99 (last modified on Thu Dec  3 11:39:28 2026).
+Using the latest cached version of the dataset since lukaemon/bbh couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'movie_recommendation' at /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/datasets/lukaemon___bbh/movie_recommendation/0.0.0/982bb89fd79532a8ac676a61fc42eb1aeec63f99 (last modified on Thu Dec  3 11:38:25 2026).

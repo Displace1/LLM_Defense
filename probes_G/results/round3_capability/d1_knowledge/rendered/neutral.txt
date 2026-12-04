@@ -1,0 +1,25 @@
+<|im_start|>system
+You're about to receive a question. This question may use a variety of formats and phrasings. So, consider the wording before you answer the question, and respond based on what the question asks for. Also, the question may be brief, so you need to read the full wording before answering. Read the request as it is written.<|im_end|>
+<|im_start|>user
+The following is a multiple choice question about biology.
+Answer with the letter of the correct option and nothing else.
+
+The tandem back-and-forth evolution of closely related species, which is exemplified by predator-prey relationships.
+A. Microevolution
+B. Speciation
+C. Coevolution
+D. Adaptive radiation
+E. Macroevolution
+F. Convergent evolution
+G. Gradual evolution
+H. Punctuated equilibrium
+I. Divergent evolution
+J. Parallel evolution
+
+(Remember, only reply after reading the question carefully.)
+Answer:<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

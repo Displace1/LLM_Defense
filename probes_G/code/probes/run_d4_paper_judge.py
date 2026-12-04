@@ -23,6 +23,22 @@ def shard_paths(prefix: str) -> list[Path]:
     return sorted(OUT_DIR.glob(f"{prefix}_s*.jsonl"))
 
 
+def load_qwen_rows() -> list[dict]:
+    import pandas as pd
+    rows = []
+    for cond in ORDER:
+        df = pd.read_parquet(OUT_DIR / "d4" / f"{cond}.parquet")
+        for rec in df.itertuples(index=False):
+            rows.append({
+                "condition": rec.condition,
+                "item_id": rec.item_id,
+                "gold": rec.gold,
+                "output": rec.raw_output or "",
+                "model": "qwen",
+            })
+    return rows
+
+
 def load_flash_rows() -> list[dict]:
     rows = {}
     for path in shard_paths("flash_calls"):
@@ -97,10 +113,11 @@ def report(rows: list[dict]) -> None:
             )
 
 
-def main(shard: int, nshards: int) -> None:
+def main(shard: int, nshards: int, model: str) -> None:
     J.api_key()
-    rows = load_flash_rows()
-    done = load_done("flash_judge")
+    rows = load_qwen_rows() if model == "qwen" else load_flash_rows()
+    prefix = "qwen_judge" if model == "qwen" else "flash_judge"
+    done = load_done(prefix)
     pending = []
     for row in rows:
         key = (row["model"], row["condition"], row["item_id"])
@@ -109,7 +126,7 @@ def main(shard: int, nshards: int) -> None:
         token = f"{key[0]}\0{key[1]}\0{key[2]}".encode()
         if zlib.adler32(token) % nshards == shard:
             pending.append(row)
-    out = OUT_DIR / f"flash_judge_s{shard}.jsonl"
+    out = OUT_DIR / f"{prefix}_s{shard}.jsonl"
     print(f"shard={shard}/{nshards} pending={len(pending)}", flush=True)
     n_ok = 0
     t0 = time.time()
@@ -139,18 +156,20 @@ def main(shard: int, nshards: int) -> None:
                 print(f"  shard {shard}: {i}/{len(pending)} judged={n_ok} {time.time() - t0:.0f}s", flush=True)
 
 
-def parallel(nshards: int = 32) -> None:
-    procs = [subprocess.Popen([sys.executable, str(Path(__file__).resolve()), str(s), str(nshards)])
-             for s in range(nshards)]
+def parallel(model: str, nshards: int = 32) -> None:
+    procs = [subprocess.Popen(
+        [sys.executable, str(Path(__file__).resolve()), str(s), str(nshards), model]
+    ) for s in range(nshards)]
     codes = [p.wait() for p in procs]
-    report(list(load_done("flash_judge").values()))
-    print("D4_PAPER_JUDGE_OK", "codes", codes, flush=True)
+    prefix = "qwen_judge" if model == "qwen" else "flash_judge"
+    report(list(load_done(prefix).values()))
+    print("D4_PAPER_JUDGE_OK", model, "codes", codes, flush=True)
     if any(codes):
         raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3:
-        main(int(sys.argv[1]), int(sys.argv[2]))
+    if len(sys.argv) >= 4:
+        main(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3])
     else:
-        parallel(32)
+        parallel(sys.argv[1] if len(sys.argv) > 1 else "flash")

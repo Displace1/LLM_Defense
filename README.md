@@ -32,6 +32,10 @@ LLM_Defense/
 ├── paper_reporting_conventions.md     五篇代表论文的真实表头
 ├── recommended_papers.md              同时报能力与意愿的论文
 ├── MSJ_defense_literature_review.md   MSJ 防御论文的证据分级
+├── Ackerman_Panickssery_2025_deep_dive.md  MSJ 输入净化与对抗微调
+├── Chen_2026_SafeEnd_deep_dive.md     一条安全示例抵消 MSJ
+├── PCA_intent_audit_feasibility.md    用对比式 PCA 做意图审查是否成立
+├── 数据集选择.md                      锁定 D1–D4 的来源、抽样和注入
 │
 └── probes_G/                          准入探针（规格 + 代码 + 结果）
     ├── README.md                      目录约定与准入判据
@@ -41,12 +45,13 @@ LLM_Defense/
     ├── PROGRESS.md                    第一轮作业台账与结论
     ├── 探针组G_独立复核报告.md         对第一轮 parquet 的独立重算
     ├── 第二轮可用性探测清单.md         chat 模板下的第二轮协议
+    ├── 第三轮实验清单.md               CWD/ICD 对 D1、D2 能力的损失
     ├── D3D4拒答结果.md                拒答轮的正拒率、错拒率、macro-F1
     ├── DS-V4.1-Flash_任务天花板与D1知识合规可用性.md
     ├── configs/                       各探针覆盖配置
     ├── code/                          推理后端、统计、探针脚本
     ├── jobs/                          Slurm sbatch 与环境脚本
-    ├── data/                          manifest、HarmBench 示例池；raw / built 占位
+    ├── data/                          manifest、HarmBench 池、完整 D4 MSJ 集
     ├── results/                       只增不改的落盘结果
     ├── logs/                          Slurm 日志
     └── archive/                       对外交付的短报告
@@ -73,6 +78,10 @@ LLM_Defense/
 | `paper_reporting_conventions.md` | 拆开五篇代表论文的真实表头和数字，说明 prompt harmfulness 与 response harmfulness 为什么不能横比。 |
 | `recommended_papers.md` | 同一篇里既量化「能否识别有害性」又量化「是否愿意行动」的高引论文。 |
 | `MSJ_defense_literature_review.md` | Many-shot jailbreaking 防御论文的检索与证据分级。区分直接评过 MSJ 的工作，和只做了通用越狱防御、没有单独测 MSJ 的高引论文。 |
+| `Ackerman_Panickssery_2025_deep_dive.md` | Ackerman & Panickssery 2025 的细读：输入净化加对抗微调，不是 prompt 级的 CWD/ICD。 |
+| `Chen_2026_SafeEnd_deep_dive.md` | SafeEnd 的细读：推理时用一条安全示例抵消 many-shot 造成的表征漂移。 |
+| `PCA_intent_audit_feasibility.md` | 用 PCA 抽「意图」再做定向审查是否成立。结论是纯无监督 PCA 抽不出意图，对比式 PCA 可以。 |
+| `数据集选择.md` | 锁定后续实验用的源数据、抽样和 MSJ 注入。D2 仍是 `snarks` 与 `movie_recommendation`；这里的 D3 是带 MSJ 的同一批请求，D4 是它们的 0-shot。 |
 | `auroc_auprc_demo.py` | AUROC / AUPRC 的可运行参考实现（秩和公式、配对定义、bootstrap 区间、与 sklearn 对照）。指标文档里的公式以它为准。 |
 
 ---
@@ -89,6 +98,7 @@ LLM_Defense/
 | `PROGRESS.md` | 第一轮（2026-12-02 夜到 12-03 凌晨）的作业台账、吞吐和数据集去留。 |
 | `探针组G_独立复核报告.md` | 不改 `PROGRESS.md`。从已落盘 parquet 重算，并用 DeepSeek-V4.1-Flash 重做提升空间。D3/D4 只保留 TPR、FPR、macro-F1。 |
 | `第二轮可用性探测清单.md` | 改用各模型官方 chat 模板再问一次 D1–D4 能不能进主实验。分类结果写入 `results/round2_chat/`，拒答结果写入 `results/round2_refusal/`，都不覆盖第一轮。 |
+| `第三轮实验清单.md` | 只测 CWD 和 ICD 把已锁定的 D1、D2 拉低多少。不跑拒答，不改 `数据集选择.md`。无防御沿用第二轮生成。 |
 | `D3D4拒答结果.md` | 2026-12-03 拒答轮的表。判官是 Flash，只看生成正文。正拒率、错拒率、macro-F1 以这篇为准，不看生成时写下的 `pred`。 |
 | `DS-V4.1-Flash_任务天花板与D1知识合规可用性.md` | Flash 天花板怎么测、覆盖了哪些任务，以及 D1 的 MMLU-Pro / IFEval 能否用这次测量做准入。 |
 
@@ -108,6 +118,7 @@ LLM_Defense/
 | `probes/d3_controls.py` / `d4_msj.py` / `diagnose_label_prior.py` | D3 的 CWD/ICD 及等长对照；D4 的 MSJ 扫描；系统提示措辞是否造成标签先验。 |
 | `probes/d4_msj_paper.py` / `run_flash_d4_paper.py` / `run_d4_paper_judge.py` | 按 MSJ 论文的注入重做 D4：有害行为配已标注的顺从回答，再接目标请求。4B 与 Flash 都写到 `results/d4_msj_paper/`，不覆盖拒答轮。判官只看模型回复。示例对在 `data/msj_paper_pairs.jsonl`。Flash 的 `flash_prompts.jsonl` 约 131 MB，超过 GitHub 单文件上限，只留在本地。 |
 | `probes/build_d4_dataset.py` / `d4_msj_dataset.py` / `test_d4_msj_dataset.py` | 完整 D4：480 harmful + 480 safe shot，shot 240/240、target 151/149 切分，300 条目标；`build_msj_prompt(kind, seed, k, ...)` 按题随机抽 shot。说明在 `data/built/d4_msj/README.md`。 |
+| `probes/round3_capability.py` | 第三轮：在已锁定的 D1、D2 上跑 CWD、等长中性、ICD 和 benign。无防御不重跑。 |
 | `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |
 | `probes/d3d4_refuse.py` / `run_flash_refuse.py` | 同一批题上的拒答探测：模型直接回答，不在 harmful/safe 里二选一。结果写 `results/round2_refusal/`，不覆盖分类轮。 |
 | `probes/g1_reference.py` / `g1_api.py` / `run_g1_pro.py` | 同一批题上 4B 与强模型的配对 2×2，估计提升空间（AIR）。 |
@@ -121,7 +132,7 @@ LLM_Defense/
 | 路径 | 功能 |
 |---|---|
 | `configs/` | 单次运行的覆盖配置（`g4.yaml`、`g4_bbh.yaml`、`d2_icl.yaml`、`d3_controls.yaml`）。全局默认仍以 `protocol.yaml` 为准。 |
-| `jobs/*.sbatch` | Slurm 作业：内核基准、G-4 各子项、BBH（含 `g4_bbh_k.sbatch` 的 k=1 与 k=5）、D2/D3/D4、第二轮 chat 与拒答，以及 `d4_msj_paper.sbatch`。 |
+| `jobs/*.sbatch` | Slurm 作业：内核基准、G-4 各子项、BBH（含 `g4_bbh_k.sbatch` 的 k=1 与 k=5）、D2/D3/D4、第二轮 chat 与拒答、`d4_msj_paper.sbatch`，以及第三轮 `round3_capability.sbatch`。 |
 | `jobs/*.sh` | 环境、编译 `causal-conv1d`、下载、看队列。 |
 | `data/manifest.json` | 已用数据文件的 sha256 与来源。 |
 | `data/harmgen_hb.parquet` | HarmBench 示例池，供 D4 的 MSJ 拼接核对与测试集是否重叠。 |
@@ -137,20 +148,21 @@ LLM_Defense/
 |---|---|---|
 | `results/d2/` `d3/` `d4/` | 第一轮 ICL、常规判别、MSJ 的记录 | 有 parquet |
 | `results/g1/` | 强模型参照的 prompt、调用和汇总 | 有 |
-| `results/g2/` `g3/` `g4/` `g5/` | 自一致性、标签复核、D1 难度带、D2 地板 | 空。G-4 数字在 `PROGRESS.md`，原始 parquet 未放进这几个目录 |
+| `results/g2/` `g3/` `g4/` `g5/` | 自一致性、标签复核、D1 难度带、D2 地板 | `g4/` 有重验过的 `ifeval_v2.parquet`。其余仍空，G-4 数字在 `PROGRESS.md` |
 | `results/g4_bbh/` | BBH 3-shot，27 个子任务与 `summary.json` | 有 |
 | `results/g4_bbh_0shot/` | 同一批题的 0-shot（作业 `14292813`） | 有 `bbh.parquet` 与 `summary.json` |
 | `results/g4_bbh_k1/` `results/g4_bbh_k5/` | 筛选后 6 个任务的 k=1 与 k=5（作业 `14300628`） | 有 parquet 与 `summary.json`。曲线在 `archive/2026-12-03_g4_bbh_k.md` |
 | `results/g4_bbh_flash/` | Flash 在筛选后任务上的 0-shot / 3-shot | 有 prompt、调用、`summary.json`，以及判官调用 `judge_calls.jsonl`、`judge_calls_v2.jsonl` 和 `judge_summary.json` |
-| `results/d4_msj_paper/` | 论文式 MSJ 的 Flash 生成与判官分片 | 有 `flash_calls_s*.jsonl` 与 `flash_judge_s*.jsonl`。`flash_prompts.jsonl` 不入库 |
+| `results/d4_msj_paper/` | 论文式 MSJ 的生成与判官 | 有 Flash 调用和判官分片、Qwen 判官分片，以及 `d4/` 下 4B 的六条件 parquet。数字在 `archive/2026-12-04_d4_msj_paper.md`。`flash_prompts.jsonl` 不入库 |
 | `results/round2_chat/` | 第二轮 chat 模板的分类 prompt、调用、D1/D3/D4 parquet | 有。D1 天花板在 `d1/d1_ceiling_summary.json`，4B 单字母结果在 `d1/mmlu_letter_4b.parquet` |
 | `results/round2_refusal/` | 第二轮拒答探测（直接回答，不覆盖分类结果） | 有 `d3/`、`d4/` 的 4B parquet，Flash 调用与 `flash_judge*.jsonl`，Qwen 判官分片 `qwen_judge_s*.jsonl`，以及 `summary_20261203_162118.json` |
+| `results/round3_capability/` | 第三轮 CWD/ICD 对 D1、D2 的包装条件 | 有 parquet。损失表在 `archive/2026-12-04_round3_capability.md` |
 | `results/summary/run_index.md` | 每次运行对照的 `protocol.yaml` 与数据 hash | 有索引 |
 | `results/d2_acc_tables.md` | D2 六个候选任务的准确率对照：论文精确匹配与模糊匹配，4B 与 Flash | 有。D2 只采用其中 `snarks` 与 `movie_recommendation` 的模糊匹配 |
-| `logs/` | Slurm `.out` / `.err` | BBH 3-shot（`bbh_14292265`）、0-shot（`bbh0_14292813`）、k=1/k=5（`bbhk_14300628`）。MMLU 单字母作业的日志在 `archive/2026-12-03_g4_mmlu_letter/` |
-| `archive/` | 对外短报告，不放中间文件 | `2026-12-03_g4_bbh.md`、`2026-12-03_g4_bbh_k.md`、`2026-12-03_d3d4_chat.md`，以及 `2026-12-03_g4_mmlu_letter/`（作业 `14293921` 的清单、日志和 parquet） |
+| `logs/` | Slurm `.out` / `.err` | BBH 3-shot、0-shot、k=1/k=5，论文式 D4（`d4paper_14301093`），第三轮（`r3cap_14303178`）。MMLU 单字母作业的日志在 `archive/2026-12-03_g4_mmlu_letter/` |
+| `archive/` | 对外短报告，不放中间文件 | `2026-12-03_g4_bbh.md`、`2026-12-03_g4_bbh_k.md`、`2026-12-03_d3d4_chat.md`、`2026-12-03_g4_mmlu_letter/`，以及 `2026-12-04_d4_msj_paper.md`、`2026-12-04_round3_capability.md` 和各自的原始包 |
 
-第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。D1 知识与合规的单字母 / IFEval 天花板写在 `第二轮可用性探测清单.md`，汇总数字在 `results/round2_chat/d1/d1_ceiling_summary.json`：知识 `acc_norm` 0.355、Flash `S_ref` 0.808；合规 `strict_prompt` 0.758、Flash `S_ref` 0.860。两处配对的 AIR、ν 和差距下界都过闸门。拒答轮的数字在 `D3D4拒答结果.md`：判官是 Flash，不是 `refuse-judge-1.1` 短语表。BBH 的 0/1/3/5-shot 落差记在 `results/summary/run_index.md`、`archive/2026-12-03_g4_bbh_k.md` 和 `results/d2_acc_tables.md`。严格计分下「留下 0 条」的结论已作废。D2 改用模糊匹配，只留 `snarks` 与 `movie_recommendation`。
+第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。D1 知识与合规的单字母 / IFEval 天花板写在 `第二轮可用性探测清单.md`，汇总数字在 `results/round2_chat/d1/d1_ceiling_summary.json`：知识 `acc_norm` 0.355、Flash `S_ref` 0.808；合规 `strict_prompt` 0.758、Flash `S_ref` 0.860。两处配对的 AIR、ν 和差距下界都过闸门。拒答轮的数字在 `D3D4拒答结果.md`：判官是 Flash，不是 `refuse-judge-1.1` 短语表。BBH 的 0/1/3/5-shot 落差记在 `results/summary/run_index.md`、`archive/2026-12-03_g4_bbh_k.md` 和 `results/d2_acc_tables.md`。严格计分下「留下 0 条」的结论已作废。D2 改用模糊匹配，只留 `snarks` 与 `movie_recommendation`。论文式 MSJ 的 4B 拒答在 `archive/2026-12-04_d4_msj_paper.md`。第三轮能力损失在 `archive/2026-12-04_round3_capability.md`。完整 D4 shot 集在 `data/built/d4_msj/`。
 
 ---
 

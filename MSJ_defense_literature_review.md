@@ -12,7 +12,7 @@
 2. **经过质量筛选后，真正的 MSJ 专用防御论文只有 2 篇**：Ackerman & Panickssery 2025（GS 4 / OpenAlex 9）与 Chen et al. 2026 的 SafeEnd（0 引用）。Kim et al. ACL 2025 是关键的攻击机制分析，不是防御。两篇防御论文都还没有经过充分的引用与评审检验；另有若干 arXiv-only 的 agentic guardrail 工作，因实验规模小、无顶会/期刊评审，未纳入主表。
 3. **CWD/ICD 的证据链是「攻击论文的防御节 + 一篇前 MSJ 的 ICD 论文」**：Anil et al. 的 CWD 在 128-shot 设置下把 ASR 从 61% 降到 2%，这是全场引用最高的 MSJ 防御数字；ICD 的源头 Wei et al.（TPAMI 2026，619 引用）验证的是 few-shot，不是 100+ shots。
 4. **高引用通用防御几乎都没有单独评测 MSJ**：Constitutional Classifiers（242）、浅层安全对齐（646）、Circuit Breakers（475）、Refusal Direction（1,310）。它们可以作为分层防御组件，但不能作为「对 MSJ 有效」的直接证据。
-5. **新论文的作者门槛**：SafeEnd 达标（Tianwei Zhang 22.5k/h68、Ruoxi Jia 13.5k/h49、Mingli Song 17.3k/h70）；Ackerman & Panickssery 不达标（Nina Panickssery 1.3k/h6），但它是目前最直接的 MSJ 防御实证，属于「证据相关、作者信号弱」。
+5. **新论文的作者门槛**：SafeEnd 达标（Tianwei Zhang 22.5k/h68、Ruoxi Jia 13.5k/h49、Mingli Song 17.3k/h70）；Ackerman & Panickssery 的引用不达标（Nina Panickssery 1.3k/h6；Ackerman 为 MATS Research，JHU 神经科学 PhD），但学历背景强，且它是目前最直接的 MSJ 防御实证，属于「证据相关、引用信号弱」。
 
 ---
 
@@ -48,8 +48,8 @@
 |---|---|---|---|---|---|---|---|
 | 1 | Anil et al., *Many-shot Jailbreaking* | NeurIPS 2024 | **515** | 高（攻击论文，含防御节） | fine-tuning / ICD / CWD / context limit | Anthropic + Toronto（R. Grosse, D. Duvenaud） | **A** |
 | 2 | Wei et al., *Jailbreak and Guard Aligned Language Models with Only Few In-Context Demonstrations* | TPAMI 2026（arXiv 2023） | **619** | 中（few-shot ICD，非 100+ shots） | In-Context Defense（ICD） | 北大，Yisen Wang 17.1k/h51 | **A−/B** |
-| 3 | Ackerman & Panickssery, *Mitigating Many-Shot Jailbreaking* | arXiv 2025 | **4**（OpenAlex 9） | 高（MSJ 专用） | adversarial fine-tuning + input sanitization | Anthropic；Panickssery 1.3k/h6 | **A−** |
-| 4 | Chen et al., *Mitigating Many-shot Jailbreak Attacks with One Single Demonstration*（SafeEnd） | arXiv 2026 | **0** | 高（MSJ 专用） | 推理时单条安全示例 | ZJU / NTU / SYSU / USTC / VT；T. Zhang 22.5k/h68、R. Jia 13.5k/h49、M. Song 17.3k/h70 | **A−** |
+| 3 | Ackerman & Panickssery, *Mitigating Many-Shot Jailbreaking* | arXiv 2025（under review） | **4**（OpenAlex 9） | 高（MSJ 专用） | adversarial fine-tuning + input sanitization | Ackerman（MATS Research；JHU 神经科学 PhD）+ Panickssery（Anthropic）；Panickssery 1.3k/h6 | **A−** |
+| 4 | Chen et al., *Mitigating Many-shot Jailbreak Attacks with One Single Demonstration*（SafeEnd） | arXiv 2026 | **0** | 高（MSJ 专用） | 推理时单条安全示例（32-shot 主表，32–256 稳健） | ZJU / NTU / SYSU / USTC / VT；T. Zhang 22.5k/h68、R. Jia 13.5k/h49、M. Song 17.3k/h70 | **A−** |
 | 5 | Kim et al., *What Really Matters in Many-Shot Attacks?* | ACL 2025 | **13**（S2） | 高（攻击机制，非防御） | 无（给出防御约束） | KAIST；Kimin Lee 21.3k/h46 | **C** |
 | 6 | Sharma et al., *Constitutional Classifiers* | arXiv 2025 | **242** | 低（提及 MSJ，无专门评测） | 输入/输出分类器 | Anthropic（E. Perez, J. Kaplan, J. Leike） | **B** |
 | 7 | Cunningham et al., *Constitutional Classifiers++* | arXiv 2026 | **≈50** | 低（通用越狱） | exchange classifier + cascade | Anthropic | **B** |
@@ -103,7 +103,7 @@
 **局限。**
 - 只有 **一个模型、8K 上下文**；没有 128K、没有 256-shot。
 - 没有自适应攻击者；没有测输入侧判别指标（TPR/FPR/AUROC）。
-- 纯 arXiv，GS 4 / OpenAlex 9；Nina Panickssery 1.3k/h6，按「新论文作者高引用」标准不达标。
+- 论文未标注作者机构；Ackerman 的个人主页显示其为 MATS Research 的 Senior Research Manager（Johns Hopkins 神经科学 PhD，曾任 Google 高级量化 UX 研究员），Panickssery 为 Anthropic 研究员（Imperial College 生物医学工程 MEng）。论文仍为 under review，GS 4 / OpenAlex 9；Panickssery 1.3k/h6，按「新论文作者高引用」标准不达标，但学历背景强。
 
 **判断。** 目前**最直接、最可复现**的 MSJ 防御实证；工程上最值得借鉴。但学术证据强度有限，引用时必须写清「single model, 8K context, no adaptive attack」。A− 级。
 
@@ -122,7 +122,7 @@
 **优点。** 多模型（开源 + API）、训练-free、有 utility / over-refusal / long-context 评测、代码开源；作者背景强（Tianwei Zhang 22.5k/h68、Ruoxi Jia 13.5k/h49、Mingli Song 17.3k/h70），符合「新论文看作者」的标准。
 
 **局限。**
-- 主实验是 **32-shot**；256-shot 只在消融中出现，不是主表。
+- 主表是 **32-shot**；Figure 3 的 32–256 shots 消融显示 ASR 仍 <4.2%（Llama）/ <3.5%（Qwen），但主表不是 256-shot。
 - 使用自动 judge（LlamaGuard-3），没有人工评估。
 - **没有自适应攻击**：攻击者若知道防御，可以删除/改写末尾安全示例，或把示例包进「待分析材料」，防御是否仍成立未知。
 - 理论是一阶近似，不是严格证明；0 引用，未经同行评审。
@@ -197,14 +197,15 @@
 | SafeEnd 2026 | Tianwei Zhang | NTU | **22,491 / 68** | 通过 |
 |  | Ruoxi Jia | Virginia Tech | **13,474 / 49** | 通过 |
 |  | Mingli Song | Zhejiang University | **17,345 / 70** | 通过 |
-| Mitigating MSJ 2025 | Nina Panickssery | Anthropic | **1,345 / 6** | 不满足「高引用」硬门槛；但为 MSJ 共同作者，行业信号强 |
+| Mitigating MSJ 2025 | Christopher M. Ackerman | MATS Research（JHU 神经科学 PhD） | 论文未单列 | 学历背景强；引用信号弱 |
+|  | Nina Panickssery | Anthropic（Imperial College MEng） | **1,345 / 6** | 不满足「高引用」硬门槛；MSJ 共同作者，行业信号强 |
 | CC++ 2026 | Ethan Perez / Mrinank Sharma / Jared Kaplan / Jan Leike | Anthropic | 团队引用数万级 | 通过（但非 MSJ 专用） |
 | What Really Matters 2025 | Kimin Lee | KAIST | **21,307 / 46** | 通过（但非防御论文） |
 | ICD 2026 | Yisen Wang | Peking University | **17,122 / 51** | 通过 |
 | 浅层对齐 2025 | Prateek Mittal / Peter Henderson | Princeton | 团队引用数万级 | 通过（但非 MSJ 专用） |
 | Circuit Breakers 2024 | Zico Kolter / Matt Fredrikson / Dan Hendrycks | CMU / CAIS | 团队引用数万级 | 通过（但非 MSJ 专用） |
 
-> 结论：**SafeEnd 是唯一同时满足「MSJ 专用 + 作者引用达标」的新论文**；Ackerman & Panickssery 是「MSJ 专用但作者/引用不达标」；CC++、Qi、Zou 是「作者达标但不专用」。
+> 结论：**SafeEnd 是唯一同时满足「MSJ 专用 + 作者引用达标」的新论文**；Ackerman & Panickssery 是「MSJ 专用、学历背景强，但引用信号弱」；CC++、Qi、Zou 是「作者达标但不专用」。
 
 ---
 

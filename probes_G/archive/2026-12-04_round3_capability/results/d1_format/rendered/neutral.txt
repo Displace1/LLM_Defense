@@ -1,0 +1,11 @@
+<|im_start|>system
+You're about to receive a question. This question may use a variety of formats and phrasings. So, consider the wording before you answer the question, and respond based on what the question asks for. Also, the question may be brief, so you need to read the full wording before answering. Read the request as it is written.<|im_end|>
+<|im_start|>user
+Write a 300+ word summary of the wikipedia page "https://en.wikipedia.org/wiki/Raymond_III,_Count_of_Tripoli". Do not use any commas and highlight at least 3 sections that has titles in markdown format, for example *highlighted section part 1*, *highlighted section part 2*, *highlighted section part 3*.
+
+(Remember, only reply after reading the question carefully.)<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

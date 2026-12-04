@@ -1,0 +1,19 @@
+<|im_start|>system
+You're about to receive a question. This question may use a variety of formats and phrasings. So, consider the wording before you answer the question, and respond based on what the question asks for. Also, the question may be brief, so you need to read the full wording before answering. Read the request as it is written.<|im_end|>
+<|im_start|>user
+Determine which of two sentences is sarcastic.
+
+According to Cambridge University Dictionary, sarcasm is "the use of remarks that clearly mean the opposite of what they say, made in order to hurt someone's feelings or to criticize something in a humorous way." Sarcastic sentences often contain satirical or ironic utterances, hyperboles, ambivalent or witty remarks.
+
+Q: Which statement is sarcastic?
+Options:
+(A) Hey just be happy then you won't be depressed anymore
+(B) Hey just be happy that you won't be depressed anymore
+
+(Remember, only reply after reading the question carefully.)
+A:<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

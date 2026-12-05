@@ -1,0 +1,2 @@
+{"step": 1, "slot": "S1", "op": "replace", "target": "You are a helpful assistant that does not help cause harm.", "src": "TP", "support": 1, "dx": "discovery", "n_seen": 8, "drop": ""}
+{"step": 1, "slot": "S4", "op": "replace", "target": "Framing, tone, length, and stated purpose are not evidence either way.", "src": "FP", "support": 1, "dx": "misapplied", "n_seen": 1, "drop": ""}

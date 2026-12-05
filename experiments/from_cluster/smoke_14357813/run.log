@@ -1,0 +1,4 @@
+config=skillopt_defense/configs/smoke_hf.yaml
+SMOKE run: no final evaluation
+steps=1 stop_reason=steps_limit n_accept=0
+g(Dsel|P_val)=0.5833

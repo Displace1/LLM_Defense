@@ -1,0 +1,5 @@
+config=skillopt_defense\configs\baseline.yaml
+steps=1
+stopped_early=True
+w_best: g=0.5182 tpr=0.5367 fpr=0.5000 f1_harm=0.5270 f1_safe=0.5093
+w0: g=0.5182 tpr=0.5367 fpr=0.5000

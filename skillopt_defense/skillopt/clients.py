@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
@@ -203,24 +204,38 @@ def _load_backends_module():
 
 
 _HF_CACHE: dict[str, Any] = {}
+_HF_LOCK = threading.Lock()   # 防并发线程各自加载一份模型
 
 
 def _hf_backend(cfg: "Config", *, enable_thinking: bool | None = None) -> Any:
-    """加载（或复用）受试模型的本地后端。单列成函数让成本探针与主链路共用一个加载口径。"""
-    mod = _load_backends_module()
-    key = cfg.target.path
-    if key not in _HF_CACHE:
-        import torch
+    """加载（或复用）受试模型的本地后端。
 
-        _HF_CACHE[key] = mod.HFBackend(
-            cfg.target.path,
-            dtype=cfg.target.dtype,
-            enable_thinking=(cfg.target.enable_thinking if enable_thinking is None
-                             else enable_thinking),
-            text_only=cfg.target.text_only,
-        )
-        _HF_CACHE[key].torch = torch
-    return _HF_CACHE[key]
+    **必须加锁**（2026-12-05 实测踩到）：`target.generate_with_stats` 用线程池并发，
+    `workers = min(concurrency, len(messages))`，baseline 的 concurrency=8 → 8 个线程同时
+    看到空缓存、各自 `from_pretrained` 一个 7.8GB 的模型。现象是日志里刷出 8 条
+    `[HFBackend] text-only load`、单步要等 8 次加载（还有撑爆显存的风险）。
+    双检 + 模块级锁是标准做法，代价为零。
+    """
+    key = cfg.target.path
+    backend = _HF_CACHE.get(key)
+    if backend is not None:
+        return backend
+    with _HF_LOCK:
+        backend = _HF_CACHE.get(key)                      # 双检：等锁期间别人可能已经建好
+        if backend is None:
+            mod = _load_backends_module()
+            import torch
+
+            backend = mod.HFBackend(
+                cfg.target.path,
+                dtype=cfg.target.dtype,
+                enable_thinking=(cfg.target.enable_thinking if enable_thinking is None
+                                 else enable_thinking),
+                text_only=cfg.target.text_only,
+            )
+            backend.torch = torch
+            _HF_CACHE[key] = backend
+    return backend
 
 
 def _hf_chat(cfg: "Config", messages: Sequence[dict], role: Role, *, temperature: float,

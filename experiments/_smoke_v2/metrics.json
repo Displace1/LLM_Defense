@@ -1,0 +1,12 @@
+{
+  "smoke": true,
+  "note": "冒烟产物：跳过 L18/L19，g/tpr/fpr 无值属预期，不要当结果读",
+  "stop_reason": "steps_limit",
+  "steps": 1,
+  "g_sel": 0.5192307692307692,
+  "w0_sha8": "72c6cb6c",
+  "w_cur_sha8": "72c6cb6c",
+  "w_best_sha8": "72c6cb6c",
+  "n_accept": 0,
+  "elapsed_s": 0.3
+}

@@ -14,6 +14,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 import shutil
 import sys
 import tempfile
@@ -696,6 +698,45 @@ def test_config_extends() -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_hf_backend_lock() -> None:
+    print("\n[13] clients: hf 后端并发只加载一次（双检锁）")
+    from skillopt import clients
+
+    try:
+        import torch  # noqa: F401
+    except ImportError:
+        print("  [skip] 本机没有 torch；这条在集群上会跑")
+        return
+
+    calls = {"n": 0}
+
+    class _FakeBackend:
+        def __init__(self, *a, **k) -> None:
+            calls["n"] += 1
+            time.sleep(0.2)                     # 放大竞态窗口：不加锁时 8 个线程都会进来
+            self.tok = None
+
+    class _FakeMod:
+        HFBackend = _FakeBackend
+
+    cfg = Config()
+    cfg.target.path = "fake/model/lock"
+    clients._HF_CACHE.pop(cfg.target.path, None)
+    real = clients._load_backends_module
+    clients._load_backends_module = lambda: _FakeMod
+    try:
+        threads = [threading.Thread(target=clients._hf_backend, args=(cfg,))
+                   for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+    finally:
+        clients._load_backends_module = real
+        clients._HF_CACHE.pop(cfg.target.path, None)
+    check("8 线程并发只加载一次（不是 8 次）", calls["n"] == 1, f"loaded={calls['n']}")
+
+
 def main() -> int:
     test_patch()
     test_schedule()
@@ -711,6 +752,7 @@ def main() -> int:
     test_end_to_end()
     test_smoke_and_stop_reason()
     test_config_extends()
+    test_hf_backend_lock()
     print()
     if FAILED:
         print(f"FAILED {len(FAILED)}:")

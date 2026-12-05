@@ -1,6 +1,6 @@
 # SkillOpt-Defense 实验方案 v2.0
 
-> **后续版本**：算力约束执行版见 [`SkillOpt_experiment_plan_v2.1.md`](SkillOpt_experiment_plan_v2.1.md)（A1 vs A3、单 seed、固定 64-shot 前缀、8–15 GPU·h）。
+> **后续版本**：算力约束执行版见 [`SkillOpt_experiment_plan_v2.1.md`](SkillOpt_experiment_plan_v2.1.md)（A1 vs A3、单 seed、固定 128-shot 前缀、8–15 GPU·h）。
 >
 > **依据**：[`SkillOpt4Defense_framework.md`](SkillOpt4Defense_framework.md) `7a2c371`。§0–§6.5 已 review，本文只做落地，不再重开机制论证。
 >

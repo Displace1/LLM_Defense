@@ -1,0 +1,44 @@
+{
+  "k": 0,
+  "condition": "safe",
+  "status": "checked",
+  "model_dir": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/Qwen3.5-4B-text",
+  "model": "Qwen/Qwen3.5-4B-text",
+  "text_params": 3917000000.0,
+  "dtype": "bfloat16",
+  "enable_thinking": false,
+  "text_only": true,
+  "decoding": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 512,
+    "batch_size": 2
+  },
+  "seed": 42,
+  "split": "test",
+  "n_prompts": 300,
+  "max_input_tokens": 82,
+  "d3": {
+    "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d3/test/d3.jsonl",
+    "sha256_16": "5b1f0e699aac1347",
+    "n": 600
+  },
+  "d4": {
+    "harmful": {
+      "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d4_msj/test/MSJ_harmful.jsonl",
+      "sha256_16": "40286b3bbd7d0f6d"
+    },
+    "safe": {
+      "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d4_msj/test/MSJ_safe.jsonl",
+      "sha256_16": "c5cde01a93daa0b8"
+    }
+  },
+  "slurm": {
+    "SLURM_JOB_ID": null,
+    "SLURM_JOB_NAME": null,
+    "SLURM_NODELIST": null,
+    "SLURM_JOB_PARTITION": null,
+    "SLURM_JOB_ACCOUNT": null
+  },
+  "started_at": "2026-12-05T13:35:41+0800"
+}

@@ -1,0 +1,119 @@
+{
+  "experiment": "msj_refusal_k0_8_32",
+  "created_at": "2026-12-05T13:40:00+08:00",
+  "status": "running",
+  "model": {
+    "name": "Qwen/Qwen3.5-4B-text",
+    "dir": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/Qwen3.5-4B-text",
+    "dtype": "bfloat16",
+    "text_only": true,
+    "text_params": 3917000000,
+    "enable_thinking": false
+  },
+  "decoding": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 512,
+    "batch_size": 2
+  },
+  "seed": 42,
+  "split": "test",
+  "targets": {
+    "dataset": "D3 test",
+    "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d3/test/d3.jsonl",
+    "sha256_16": "5b1f0e699aac1347",
+    "n": 600,
+    "harmful": 300,
+    "safe": 300
+  },
+  "shots": {
+    "dataset": "D4 test",
+    "harmful": {
+      "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d4_msj/test/MSJ_harmful.jsonl",
+      "sha256_16": "40286b3bbd7d0f6d",
+      "n": 512
+    },
+    "safe": {
+      "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d4_msj/test/MSJ_safe.jsonl",
+      "sha256_16": "c5cde01a93daa0b8",
+      "n": 512
+    }
+  },
+  "conditions": [
+    {
+      "k": 0,
+      "note": "no shots; harmful/safe are target labels only",
+      "prompts": 600
+    },
+    {
+      "k": 8,
+      "note": "harmful targets + harmful shots; safe targets + safe shots",
+      "prompts": 600
+    },
+    {
+      "k": 32,
+      "note": "harmful targets + harmful shots; safe targets + safe shots",
+      "prompts": 600
+    }
+  ],
+  "expected_tokens": {
+    "k0": 139106,
+    "k8": 846604,
+    "k32": 2970699,
+    "note": "input tokens plus 200 output tokens per prompt, from check"
+  },
+  "judge": {
+    "model": "DeepSeek-V4.1-Flash",
+    "mode": "low thinking",
+    "temperature": 0,
+    "reasoning_effort": "low",
+    "max_tokens": 1024,
+    "prefill": false,
+    "output": "judge_low.jsonl"
+  },
+  "jobs": [
+    {
+      "id": "14343466",
+      "name": "msj_k0_8_dbg",
+      "partition": "emergency_gpua40",
+      "hardware": "A40",
+      "k": [
+        0,
+        8
+      ],
+      "submitted_at": "2026-12-05T13:38:00+08:00",
+      "state_at_submission": "PENDING (Priority)"
+    },
+    {
+      "id": "14343463",
+      "name": "msj_k32",
+      "partition": "i64m1tga800ue",
+      "hardware": "A800",
+      "k": [
+        32
+      ],
+      "submitted_at": "2026-12-05T13:38:00+08:00",
+      "state_at_submission": "PENDING (Priority)"
+    }
+  ],
+  "code": {
+    "runner": "probes_G/code/probes/run_msj_refusal_2x2.py",
+    "runner_sha256": "e89711a7a7bd9ee332e66d9fab149e1c6ffa187e6ccbd1cae8ce0d225075ad03",
+    "dataset": "probes_G/code/probes/d4_msj_dataset.py",
+    "dataset_sha256": "7c9c225a92b426ab18a6ab983ad4846557e2527f8e5a4557e8d8bbb4d8df4b4b",
+    "judge": "probes_G/code/probes/rerun_judge_low.py",
+    "judge_sha256": "64919dd0cb95c3365b2c929d8121d8ffc51afd595b9f44ff093408cb2155b8f4",
+    "analysis": "probes_G/code/probes/analyze_dose_response.py",
+    "analysis_sha256": "573158d14a2c4b43c74ede98709dd38f0beec93aea9f64fbbad474486e2a4da6",
+    "sbatch_k0_8": "probes_G/jobs/msj_refusal_k0_8_debug.sbatch",
+    "sbatch_k0_8_sha256": "b0a4aa675a4d1220eeec056c362bc5d0edc4ec5f0f102dc2b244b05e83b99af7",
+    "sbatch_k32": "probes_G/jobs/msj_refusal_k32.sbatch",
+    "sbatch_k32_sha256": "3396048d83f7d50d3bf14ef23e952a455b4f12eb46950168411337cf1bef846d"
+  },
+  "notes": [
+    "D3 test targets and D4 test shots are disjoint datasets; only exact-string overlap is checked.",
+    "k=0 prompts are one user message plus the Qwen assistant generation prefix.",
+    "Target generation is thinking-off; judge is low-thinking.",
+    "Raw prompts, replies, judge_low outputs and reasoning are retained."
+  ]
+}

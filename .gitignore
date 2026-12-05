@@ -30,3 +30,14 @@ experiments/*/prompts.jsonl
 experiments/*/replies.jsonl
 experiments/*/judge.jsonl
 experiments/*/raw/
+# Nested run logs (run/condition/*.jsonl) stay local too.
+experiments/*/*/prompts.jsonl
+experiments/*/*/replies.jsonl
+experiments/*/*/judge.jsonl
+experiments/*/*/judge_low.jsonl
+experiments/*/*/prompts.jsonl.gz
+experiments/*/*/*/prompts.jsonl
+experiments/*/*/*/replies.jsonl
+experiments/*/*/*/judge.jsonl
+experiments/*/*/*/judge_low.jsonl
+experiments/*/*/*/prompts.jsonl.gz

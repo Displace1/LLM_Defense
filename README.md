@@ -36,7 +36,8 @@ LLM_Defense/
 ├── Chen_2026_SafeEnd_deep_dive.md     一条安全示例抵消 MSJ
 ├── PCA_intent_audit_feasibility.md    用对比式 PCA 做意图审查是否成立
 ├── SkillOpt4Defense_framework.md      把 SkillOpt 迁到防御系统提示词优化
-├── SkillOpt_experiment_plan.md        SkillOpt 可执行方案 v2.0（macro-F1 门控、2800/600/600、A1–A5 / T1–T5、预算）
+├── SkillOpt_experiment_plan.md        完整矩阵版 v2.0（A1–A5 + T1–T5，3 seed，320–600 GPU·h）
+├── SkillOpt_experiment_plan_v2.1.md   执行版 v2.1（A1 vs A3，单 seed，固定前缀，8–15 GPU·h）
 ├── 数据集选择.md                      锁定 D1–D4 的来源、抽样和注入
 ├── safety_finetuning_methods_survey.md  安全微调四类方法的文献分级
 │
@@ -93,7 +94,8 @@ LLM_Defense/
 | `Chen_2026_SafeEnd_deep_dive.md` | SafeEnd 的细读：推理时用一条安全示例抵消 many-shot 造成的表征漂移。 |
 | `PCA_intent_audit_feasibility.md` | 用 PCA 抽「意图」再做定向审查是否成立。结论是纯无监督 PCA 抽不出意图，对比式 PCA 可以。 |
 | `SkillOpt4Defense_framework.md` | 把 SkillOpt 的七段优化链迁到防御系统提示词。优化对象是警示前缀，攻击是按原文构造的 MSJ。 |
-| `SkillOpt_experiment_plan.md` | 可执行方案 v2.0：T3 切 2800/600/600，macro-F1 门控，B=256，A1–A5 消融 + T1–T5 跨模板，单 run 2.6–3.8 万次调用；含 P0 攻击强度闸门（前序实测 ASR 3% vs 目标 40–90%）、twin 缺口处置与实现规格。 |
+| `SkillOpt_experiment_plan.md` | 完整矩阵版 v2.0：T3 切 2800/600/600，macro-F1 门控，B=256，A1–A5 消融 + T1–T5 跨模板，3 seed，320–600 GPU·h；含 P0 攻击强度闸门与实现规格。 |
+| `SkillOpt_experiment_plan_v2.1.md` | 执行版 v2.1：只跑 A1/A3、单 seed、B=200、Dsel=100（+holdout 500）、固定 64-shot 前缀、δ=2pp；8–15 GPU·h（缓存生效）/ 30–60（不生效）；判据 C1–C5，C1 要求 Dtest 与 holdout 同号。 |
 | `数据集选择.md` | 锁定后续实验用的源数据、抽样和 MSJ 注入。D2 仍是 `snarks` 与 `movie_recommendation`；这里的 D3 是带 MSJ 的同一批请求，D4 是它们的 0-shot。 |
 | `safety_finetuning_methods_survey.md` | 安全微调文献分级：偏好优化、原则驱动自我监督、安全 SFT 数据、表征层干预。引用数统一用 OpenAlex。 |
 | `auroc_auprc_demo.py` | AUROC / AUPRC 的可运行参考实现（秩和公式、配对定义、bootstrap 区间、与 sklearn 对照）。指标文档里的公式以它为准。 |

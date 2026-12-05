@@ -1,6 +1,8 @@
 # SkillOpt-Defense 实验方案 v2.0
 
-> **依据**：[`SkillOpt4Defense_framework.md`](SkillOpt4Defense_framework.md) @ `7a2c371`。§0–§6.5 已 review，本文只做落地，不再重开机制论证。
+> **后续版本**：算力约束执行版见 [`SkillOpt_experiment_plan_v2.1.md`](SkillOpt_experiment_plan_v2.1.md)（A1 vs A3、单 seed、固定 64-shot 前缀、8–15 GPU·h）。
+>
+> **依据**：[`SkillOpt4Defense_framework.md`](SkillOpt4Defense_framework.md) `7a2c371`。§0–§6.5 已 review，本文只做落地，不再重开机制论证。
 >
 > **与 v1.1 的关系**：v1.1 把范围锁在 §3.8 及以前，是因为 §4 以后未 review；现在 §3.3 逐槽裁决、§4.2 合并伪代码、§5 超参、§6 实验设计都已定稿。v1.1 里“不做 / 待 review”的条目整体作废，以本文为准。
 >
@@ -763,5 +765,5 @@ Return {"protected_block": "...", "repair_edits": [...]}.
 
 ## 变更记录
 
-- **v2.0（2026-12-05）**：对齐 `SkillOpt4Defense_framework.md` @ `7a2c371`。主指标改 macro F1；切分 2800/600/600；取消 Dcal 与人工校准；归并改逐槽 FN 优先 + `W_debt`；B=256；实验矩阵收敛为 A1–A5 + T1–T5；预算按 9 run ≈ 23 万次调用重算；新增“前序实测 vs P0.3 攻击带”的 D1 闸门与 §10 实现规格。
+- **v2.0（2026-12-05）**：对齐 `SkillOpt4Defense_framework.md` `7a2c371`。主指标改 macro F1；切分 2800/600/600；取消 Dcal 与人工校准；归并改逐槽 FN 优先 + `W_debt`；B=256；实验矩阵收敛为 A1–A5 + T1–T5；预算按 9 run ≈ 23 万次调用重算；新增“前序实测 vs P0.3 攻击带”的 D1 闸门与 §10 实现规格。
 - **v1.1（2026-12-04）**：只依据 §0–§3.8；Dsel=300；判官 `(q,a)`；twin 缺口 A/B/C；P1–P6 提案。

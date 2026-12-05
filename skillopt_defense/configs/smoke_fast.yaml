@@ -1,0 +1,36 @@
+# 快速冒烟（A3）：目标只有一个 —— **在几分钟内把 L0→L17 走完一遍**。
+#
+#   python skillopt_defense/run_baseline.py --config skillopt_defense/configs/smoke_fast.yaml
+#
+# 与 smoke_hf.yaml 的区别：那份按"接近真实形状"压（B=32、dsel=20、生成 192），
+# 在 A800 上跑一条 19k 上下文的题要 ~40s，于是 L2+batch+L13+L13a ≈ 90 条 ≈ 1 小时，
+# 刚好卡在 1h walltime 上。这份把"量"再砍一档，保的是**路径**不是"形状"：
+#
+#   保留：128 组 shot 的真实 19k 上下文、官方 chat 模板、
+#         rollout → 判官 → 象限 → 分组 → 反思 → 归并 → 排序 → 四道闸 →
+#         apply → 门控 → 接受/拒绝 → 落盘，一步不少。
+#   砍掉：步数、批大小、门控集大小、生成长度、epoch 数。
+#
+# 读数须知：这里的任何数字（g、n_accept、Δg）都**不是结果**，只回答"有没有崩"。
+# 真要数字请用 baseline.yaml 跑满 56 步。
+
+extends: baseline.yaml
+
+version: "0.5-smoke-fast"
+
+loop:
+  smoke: true
+  max_steps: 1
+  epochs: 1
+  batch_size: 8                      # 4 harm + 4 safe：够触发 grouping 的四条分支
+  patience: 8
+
+model_target:
+  provider: "hf"
+  concurrency: 1
+  decoding:
+    max_new_tokens: 64               # 只验形状：回复短一点，编辑照样能提出
+
+data:
+  dsel_n: 4                          # 门控集 100 → 4：L2/L13/L13a 各 4 次前向
+  holdout_n: 8

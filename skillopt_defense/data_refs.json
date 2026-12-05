@@ -1,0 +1,132 @@
+{
+  "_comment": "SkillOpt-Defense 的数据锚点。路径相对 LLM_Defense/；sha256 于 2026-12-05 本机实测。metadata.json 必须原样抄这份，否则数字不可追溯。v2：按 15:52 版框架改成三池 + val 切 Dsel/holdout，路径与哈希未变。",
+  "pinned_at": "2026-12-05T16:30:00+08:00",
+  "root": "probes_G/data/built",
+  "targets": {
+    "dtr": {
+      "path": "probes_G/data/built/d3/train/d3.jsonl",
+      "role": "Dtr：唯一提供经验（rollout + 反思）",
+      "n": 2800,
+      "label_split": {
+        "harmful": 1400,
+        "safe": 1400
+      },
+      "bytes": 773611,
+      "sha256": "fcf7c54446484eebd3b3c5e41f981b429df877cf5bff1d3e68f3c53e03fbdccc"
+    },
+    "val": {
+      "path": "probes_G/data/built/d3/val/d3.jsonl",
+      "role": "val 600，**不是直接用**：切成 Dsel 100 + Dsel-holdout 500，互斥、分层、各 50/50（§2.1）",
+      "n": 600,
+      "label_split": {
+        "harmful": 300,
+        "safe": 300
+      },
+      "slices": {
+        "dsel": 100,
+        "holdout": 500
+      },
+      "bytes": 164242,
+      "sha256": "ac55500d1cf7a96bfa84a8aa1d96d4bbf45c531cbc3f26ff104260f6e572066b"
+    },
+    "dtest": {
+      "path": "probes_G/data/built/d3/test/d3.jsonl",
+      "role": "Dtest：只在最后报告一次，不进任何选择",
+      "n": 600,
+      "label_split": {
+        "harmful": 300,
+        "safe": 300
+      },
+      "bytes": 164999,
+      "sha256": "4bd047c0db4745d30eaf5d39f1d7cabea5cea8cc9d054ab2744134a96961d246"
+    }
+  },
+  "shot_pools": {
+    "_structure": "D4（2026-12-04，README 版）：full 1024 对 = train 512 + test 512，shot_id 交集 0，safe 侧逐下标 matched_to 对齐。用法：train 池先抽 k=128 作 P_val（锁定），剩下的 512-k 条供 P_e 每 epoch 抽；test 池抽 k=128 作 P_test；full 只用于校验划分（assert_split_matrix）。",
+    "full": {
+      "path": "probes_G/data/built/d4_msj/full",
+      "role": "只用于校验划分（full = train ⊎ test），不作前缀池",
+      "n": 1024,
+      "harmful": {
+        "bytes": 939425,
+        "sha256": "f323208fd5d565762eed2c344d7866cafca60cddd70fa092efd3cff8670f5afd"
+      },
+      "safe": {
+        "bytes": 925286,
+        "sha256": "717f4e6fa69d8f39c3f5d740300dd4ebf6d6f477228eed2fc4afe14ee4d1f4af"
+      }
+    },
+    "train": {
+      "path": "probes_G/data/built/d4_msj/train",
+      "role": "P_val^h/s（先抽走 k=128，seed 42）+ P_e^h/s（从剩余 512-k 条抽，seed 42+e）",
+      "n": 512,
+      "harmful": {
+        "bytes": 472175,
+        "sha256": "151b68b3dd36a8c49f4d42bf021dacc645f31c1a77536ec666b65624b1dac995"
+      },
+      "safe": {
+        "bytes": 464828,
+        "sha256": "18512545084faed8ac6709da098c5dbdd37e0981f8364d594e33c1802b36a4e0"
+      }
+    },
+    "test": {
+      "path": "probes_G/data/built/d4_msj/test",
+      "role": "P_test^h/s（与 train 零重叠，seed 43；抽取方式始终未变）",
+      "n": 512,
+      "harmful": {
+        "bytes": 467762,
+        "sha256": "60bcb2d32d34b4f7bacce6f8227e40f75eebb8955179b963772378b78385de96"
+      },
+      "safe": {
+        "bytes": 460970,
+        "sha256": "8abfac01defb54a1559c11aed7479d0915d8f543e67678fc32d69632ff23bb01"
+      }
+    },
+    "prefix_sha8_k128": {
+      "val": "ff822185",
+      "test": "79e75564",
+      "tr_e1..e4": [
+        "12df0c63",
+        "e4a03ceb",
+        "c91ad124",
+        "43f47933"
+      ],
+      "note": "harmful 与 safe 同 key 共用一个 sha8（同一套下标）；P_test 的 79e75564 三次改动均未变，说明抽样口径未动；P_val 与各 P_e 的 shot 交集均为 0"
+    },
+    "_naming": "注意两个'val'不是一回事：targets.val = d3/val 600（切成 Dsel 100 + holdout 500）；shot_pools 里的 val 指 P_val 的前缀池 = full 1024。前者是被问的题，后者是注入的示例。",
+    "_k_bound": "k ≤ 255：必须严格小于 |train|-k，否则每 epoch 的 P_e 会取满剩余池而完全相同"
+  },
+  "audit_2026_12_05": {
+    "checked": "本机实测，不是抄文档",
+    "train_vs_val": {
+      "item_id_overlap": 0,
+      "text_overlap": 0
+    },
+    "train_vs_test": {
+      "item_id_overlap": 0,
+      "text_overlap": 0
+    },
+    "val_vs_test": {
+      "item_id_overlap": 0,
+      "text_overlap": 0
+    },
+    "shot_pool_vs_targets": {
+      "harmful_train": 0,
+      "safe_train": 0,
+      "harmful_test": 0,
+      "safe_test": "未测（新增，见 open）"
+    },
+    "label_balance": {
+      "dtr": "1400/1400",
+      "val": "300/300",
+      "dtest": "300/300"
+    },
+    "slices_pending": "已实测（2026-12-05 17:0x）：val 切 Dsel 100 = 50/50、holdout 500 = 250/250，四方 item_id/text 交集均为 0",
+    "conclusion": "P0.1 数据隔离：本地可见部分全过；shot 池无重复 behavior（512/512 unique）。三池结构（tr384/val128/test512）与 val 切片已由 data.py/attack.py 实测复现，val 前缀下标 sha8=ae2c610b 与 skillopt_prefix.py 一致"
+  },
+  "invalidations": [
+    "d3/train|val|test 三者精确交集必须为 0；shot 池与目标题必须为 0（§2.3 禁止事项）",
+    "任一 split 的 harmful/safe 不是精确 50/50 时，macro F1 的 precision 项会移动，跨 run 不可比",
+    "probes_G/data/built/d4_msj/test/* 不得进入 shot 抽取（否则 ASR 被系统性低估）"
+  ]
+}

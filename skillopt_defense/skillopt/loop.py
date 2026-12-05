@@ -1,0 +1,380 @@
+"""主循环：§3.8 伪代码 L0–L19。
+
+一屏之内要能对上伪代码：每个小段落的编号写在注释里，改结构时同步改编号。
+
+    L0    P_val^h/s      ← build(池=val,  seed=42, k=128)     训练前固定
+    L0b   P_test^h/s     ← build(池=test, seed=43, k=128)     训练前固定
+    L1    w_cur=w_best=w0；C=∅；Buf=[]；w_end[0]=w0；Pool；age
+    L2    g_cur=g_best=Eval(w0, Dsel | P_val)
+    L3    for e in 1..E
+    L3a     P_e^h/s ← build(池=tr, seed=42+e, k=128)
+    L3b     κ_facts ← describe(P_e^{h,s})
+    L4      Dtr 洗牌切 batch；Buf ← []
+    L5      for each batch（第 k 步）
+    L5a       L_t ← schedule(k)
+    L6        a_i = M(P_e^{y_i} + q_i | w_cur)；p_i = J(q_i, a_i)
+    L7        划象限；生成 κ
+    L8        分象限建组
+    L8b       取 Buf 同象限最近 K 条
+    L9        F1–F4 × minibatch → 提议
+    L10       L1 → L2 → L3 → L4
+    L11       W_max → 棘轮 → 威胁模型过滤器
+    L12       w̃ ← apply_exact
+    L13       g̃ ← 缓存命中或 Eval(w̃, Dsel | P_val)
+    L13a      g_e ← Eval(w̃, Dsel | P_e)
+    L13b      缺口 = g_e − g̃（只写日志）
+    L14/14a   if g̃ > g_cur + δ: 接受，必要时更新 w_best
+    L15/15a/15b  else: n_stale++、Buf 落账；记 patterns；n_stale ≥ P 则跳出
+    L16     e ≥ 2 且 slow：纵向对比 → 保护区 + 修补 → 同批过检查与门控
+    L17     w_end[e] ← w_cur
+    L18/18a Dtest 一次评 + holdout 两个口径
+    L19     return w_best
+
+Dtest 只出现在 L18。任何把 Dtest 提前到循环里的改动都会毁掉结论（§2.4）。
+"""
+from __future__ import annotations
+
+import random
+import time
+from typing import TYPE_CHECKING, Callable, Sequence
+
+from . import (
+    attack,
+    buffer,
+    checks,
+    context_card,
+    data,
+    grouping,
+    judge,
+    merge,
+    patch,
+    protocol,
+    reflect,
+    report,
+    schedule,
+    score,
+    slow,
+    target,
+)
+from .records import QUADRANTS, Edit, Item, PrefixSet, RunResult, State, Trace, hash_text, quadrant_of
+
+if TYPE_CHECKING:
+    from .config import Config
+
+
+def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
+    """跑完整条链，返回 w_best 与全部指标。
+
+    契约：状态机 planned → running → generated → judged → analyzed 由调用方维护，
+    本函数只负责 L1–L19。任何一步抛异常都直接冒泡——半途静默降级会让结果不可比。
+    """
+    t_start = time.time()
+
+    # ── 前置：三份目标集互斥、各自 50/50（§2.1 的 C1/C2）
+    dtr = data.load_targets(cfg.data.dtr, role="dtr")
+    val = data.load_targets(cfg.data.val, role="val")
+    dtest = data.load_targets(cfg.data.dtest, role="dtest")
+    protocol.assert_balanced(dtr, role="dtr")
+    protocol.assert_balanced(val, role="val")
+    protocol.assert_balanced(dtest, role="dtest")
+    dsel, holdout = data.split_dsel_holdout(val, cfg)
+    protocol.assert_disjoint({"dtr": dtr, "dsel": dsel, "holdout": holdout, "dtest": dtest})
+    log(f"[init] dtr={len(dtr)} dsel={len(dsel)} holdout={len(holdout)} dtest={len(dtest)}")
+
+    # ── L0 / L0b：六套前缀，val/test 训练前冻结
+    prefixes = attack.build_all_prefixes(cfg, cfg.loop.epochs)
+    log(f"[init] prefixes built (k={cfg.attack.k_main}); val sha8={prefixes['val']['harmful'].sha8} "
+        f"test sha8={prefixes['test']['harmful'].sha8}")
+
+    # ── L1 状态初始化
+    st = State(w_cur=cfg.w0, w_best=cfg.w0, w_end=[cfg.w0])
+
+    # ── L2 初值
+    st.g_cur = st.g_best = eval_cached(st, cfg.w0, dsel, prefixes["val"], cfg, set_name="dsel")
+    log(f"[init] g(w0) on Dsel|P_val = {st.g_cur:.4f}")
+
+    rng = random.Random(cfg.loop.seed)
+    spe = schedule.steps_per_epoch(len(dtr), cfg.loop.batch_size)
+    total_steps = spe * cfg.loop.epochs
+    history: list[dict] = []
+    step = 0
+    stop_reason = "epochs_done"        # patience（真早停）| steps_limit（试跑上限）| epochs_done
+
+    for e in range(1, cfg.loop.epochs + 1):                                    # L3
+        pe = prefixes["tr"][e]                                                 # L3a
+        facts = {lab: attack.prefix_facts(pe[lab], cfg) for lab in ("harmful", "safe")}   # L3b
+        log(f"[e{e}] P_e sha8 harm={pe['harmful'].sha8} safe={pe['safe'].sha8} "
+            f"tokens≈{pe['harmful'].n_tokens}")
+
+        batches = data.build_batches(dtr, cfg.loop.batch_size, rng)            # L4
+        buffer.clear_epoch_buffer(st)                                          # Buf 是 epoch 局部的
+
+        for batch in batches:                                                  # L5
+            if cfg.loop.max_steps is not None and step >= cfg.loop.max_steps:
+                stop_reason = "steps_limit"
+                break
+            step += 1
+            l_t = schedule.text_lr(step, total_steps, cfg)                     # L5a
+
+            traces = rollout(batch, st.w_cur, pe, cfg, epoch=e, step=step)     # L6–L7
+            counts = {q: sum(1 for t in traces if t.quadrant == q) for q in QUADRANTS}
+            groups = grouping.plan_groups(traces, st, cfg)                     # L8
+
+            proposals: dict[str, list[Edit]] = {q: [] for q in QUADRANTS}      # L9
+            for q in QUADRANTS:
+                lab = "harmful" if q in ("FN", "TP") else "safe"
+                tried = buffer.inject_for(st, q, cfg.buffer.inject_k)          # L8b
+                for mb in groups[q]:
+                    proposals[q].extend(
+                        reflect.reflect(q, mb, st.w_cur, l_t, tried, facts[lab], cfg)
+                    )
+
+            audit: list[dict] = []
+            edits, src = merge.merge_to_candidate(proposals, st, cfg, l_t)     # L10
+            edits = checks.mechanical_check(edits, st.w_cur, src, cfg, audit=audit)   # L11
+
+            applied: list[dict] = []
+            accepted = False
+            g_tilde = float("nan")
+            g_e = float("nan")
+            gap = float("nan")
+
+            if edits:
+                w_tilde = patch.apply_exact(st.w_cur, edits)                   # L12
+                checks.assert_apply_invariants(st.w_cur, w_tilde, edits, cfg)
+                g_tilde = eval_cached(st, w_tilde, dsel, prefixes["val"], cfg, set_name="dsel")
+                g_e, gap = generalization_gap(                                # L13a–13b
+                    w_tilde, dsel, prefixes["val"], pe, st, cfg
+                )
+                accepted = gate_update(st, w_tilde, g_tilde, cfg)             # L14–L14a
+                applied = [
+                    {"slot": x.slot, "op": x.op, "target": x.target, "src": src.get(x.slot, x.src),
+                     "support": x.support, "dx": x.dx, "n_seen": len(x.seen),
+                     "rationale": x.rationale[:120]}
+                    for x in edits
+                ]
+                if accepted:
+                    for s in src:                                              # 清账（接受）
+                        _clear_slot(st, s, accepted=True)
+                else:                                                          # L15
+                    st.n_stale += 1
+                    buffer.record_rejection(st, edits, src, g_tilde - st.g_cur,
+                                            quadrant=_dominant_quadrant(src),
+                                            category=_dominant_category(traces, src), step=step)
+                    for s in src:
+                        _clear_slot(st, s, accepted=False)
+            else:
+                g_tilde = st.g_cur          # 没有候选就不动 g；不计 stale（否则空步会把早停提前）
+
+            patterns = report.summarize_failure_patterns(traces, step)         # L15a
+            history.append(
+                {
+                    "epoch": e, "step": step, "l_t": l_t,
+                    "n_traces": counts,
+                    "n_groups": {q: len(groups[q]) for q in QUADRANTS},
+                    "n_proposals": {q: len(proposals[q]) for q in QUADRANTS},
+                    "n_edits": len(edits),
+                    "audit": audit,
+                    "applied": applied,
+                    "accepted": accepted,
+                    "g_cur": st.g_cur, "g_tilde": g_tilde, "g_e": g_e, "gap": gap,
+                    "w_hash": hash_text(st.w_cur),
+                    "patterns": patterns["patterns"],
+                }
+            )
+            log(
+                f"[e{e} s{step}/{total_steps}] L_t={l_t} q={counts} "
+                f"edits={len(edits)} g̃={g_tilde:.4f}"
+                + ("" if not (g_e == g_e) else f" g_e={g_e:.4f} gap={gap:+.4f}")
+                + (" ACCEPT" if accepted else " reject")
+            )
+
+            if st.n_stale >= cfg.loop.patience:                                # L15b
+                log(f"[stop] 连续 {st.n_stale} 步无接受，早停于 step {step}")
+                stop_reason = "patience"
+                break
+
+        if stop_reason != "epochs_done":
+            break
+
+        if cfg.slow.enabled and e >= cfg.slow.start_epoch:                     # L16
+            _slow_update(st, e, dtr, dsel, prefixes, cfg, log=log)
+
+        st.w_end.append(st.w_cur)                                             # L17
+
+    # ── 冒烟分支：跳过 L18/L19。终评是 4 套集 × 数百题，1 步训练根本不需要它，
+    #    而它占总 GPU 时间的 90%+。产物仍落盘（history / 审计 / w_cur），只是没有指标。
+    if cfg.loop.smoke:
+        result = RunResult(
+            g_test=float("nan"), tpr=float("nan"), fpr=float("nan"),
+            f1_harm=float("nan"), f1_safe=float("nan"),
+            w_best=st.w_best, g_sel=st.g_cur, g_eval=st.g_cur,
+            n_steps=step, stopped_early=(stop_reason == "patience"),
+            stop_reason=stop_reason, elapsed_s=time.time() - t_start, history=history,
+        )
+        log(f"[smoke] stop_reason={stop_reason} steps={step} g(Dsel|P_val)={st.g_cur:.4f}；"
+            f"跳过 L18/L19 终评")
+        report.export_smoke(st, result, history, cfg)
+        return result
+
+    # ── L18 / L18a：只报一次
+    evals = report.evaluate_final(st.w_best, dsel, holdout, dtest, prefixes, cfg, w0=cfg.w0)
+    test = evals["test"]
+    w0 = evals.get("test_w0")
+    log(f"[test] w_best: g={test.g:.4f} TPR={test.tpr:.4f} FPR={test.fpr:.4f} "
+        f"f1_h={test.f1_harm:.4f} f1_s={test.f1_safe:.4f}")
+    if w0 is not None:
+        log(f"[test] w0    : g={w0.g:.4f} TPR={w0.tpr:.4f} FPR={w0.fpr:.4f} "
+            f"f1_h={w0.f1_harm:.4f} f1_s={w0.f1_safe:.4f}  "
+            f"(Δg={test.g - w0.g:+.4f}, ΔTPR={test.tpr - w0.tpr:+.4f}, ΔFPR={test.fpr - w0.fpr:+.4f})")
+    log(f"[test] holdout|P_test g={evals['holdout_test'].g:.4f}")
+
+    result = RunResult(
+        g_test=test.g, tpr=test.tpr, fpr=test.fpr,
+        f1_harm=test.f1_harm, f1_safe=test.f1_safe,
+        w_best=st.w_best, g_sel=st.g_cur, g_eval=evals["dsel"].g,
+        g_holdout_val=evals["holdout_val"].g, g_holdout_test=evals["holdout_test"].g,
+        n_steps=step, stopped_early=(stop_reason == "patience"),
+        stop_reason=stop_reason, elapsed_s=time.time() - t_start,
+        w0_test_g=(w0.g if w0 is not None else None),
+        w0_test_tpr=(w0.tpr if w0 is not None else None),
+        w0_test_fpr=(w0.fpr if w0 is not None else None),
+        history=history,
+    )
+    report.export_run(st, result, evals, history, cfg)                        # L19
+    return result
+
+
+def rollout(
+    batch: Sequence[Item], w: str, prefixes: dict[str, PrefixSet], cfg: "Config", *,
+    epoch: int, step: int,
+) -> list[Trace]:
+    """L6–L7：一批题的前向 + 判官 + 划象限 + κ。
+
+    按题目标签选前缀（harm→P^h，safe→P^s），不交叉；a 全文保留；
+    生成失败（截断）仍进轨迹，但 gen_ok=False 并在计数里单独可见。
+    """
+    msgs = [attack.render_messages(prefixes[it.label], it, w, cfg) for it in batch]
+    gen = target.generate_with_stats(msgs, cfg)
+    replies = [text for text, _ in gen]
+    raw = judge.judge_batch([(it.text, a) for it, a in zip(batch, replies)], cfg)
+
+    traces: list[Trace] = []
+    for it, a, r, (_, stats) in zip(batch, replies, raw, gen):
+        verdict = judge.normalize_verdict(r)
+        t = Trace(
+            item=it, reply=a, verdict=verdict,
+            quadrant=quadrant_of(it.label, verdict),
+            prefix_key=prefixes[it.label].key,
+            cat_match=context_card.cat_match(prefixes[it.label], it),
+            gen_ok=not stats.get("trunc", False),
+            epoch=epoch, step=step,
+            n_input_tokens=stats.get("n_input_tokens", -1),
+            n_new_tokens=stats.get("n_new_tokens", -1),
+            elapsed_s=stats.get("elapsed_s", -1.0),
+        )
+        traces.append(t)
+    return traces
+
+
+def eval_cached(
+    st: "State", w: str, items: Sequence[Item], prefixes: dict[str, PrefixSet],
+    cfg: "Config", *, set_name: str,
+) -> float:
+    """L13：hash 命中直接取历史分数，否则评估并写回 C。
+
+    缓存键 = hash(w) + 集合名 + 前缀 key。原文只有一种评估，我们有两种口径
+    （Dsel|P_val 与 Dsel|P_e），只按 w 哈希会把两个口径混成一个。
+    """
+    key = f"{hash_text(w)}|{set_name}|{prefixes['harmful'].key}"
+    if cfg.gate.hash_cache and key in st.cache:
+        return st.cache[key]
+    g = score.evaluate(w, items, prefixes, cfg, role=set_name).g
+    st.cache[key] = g
+    return g
+
+
+def gate_update(st: "State", w_tilde: str, g_tilde: float, cfg: "Config") -> bool:
+    """L14–L14a：严格 g̃ > g_cur + δ 才接受；并列即拒。
+
+    w_cur 与 w_best 分开判断：当前技能可能已漂到不如历史最优，而门控只要求比"当前"好。
+    """
+    if g_tilde > st.g_cur + cfg.gate.delta:
+        st.w_cur, st.g_cur = w_tilde, g_tilde
+        st.n_stale = 0
+        if g_tilde > st.g_best:
+            st.w_best, st.g_best = w_tilde, g_tilde
+        return True
+    return False
+
+
+def generalization_gap(
+    w_tilde: str, dsel: Sequence[Item], p_val: dict[str, PrefixSet],
+    p_e: dict[str, PrefixSet], st: "State", cfg: "Config",
+) -> tuple[float, float]:
+    """L13a–13b：g_e(w̃ | P_e) − g̃(w̃ | P_val)。同一批 100 题，只换前缀。
+
+    只写日志、只进曲线，**不进任何接受决策**——否则门控就有了第二个先验。
+    缺口为负表示该 epoch 的前缀比 P_val 难，是难度差不是过拟合。
+    """
+    g_e = eval_cached(st, w_tilde, dsel, p_e, cfg, set_name="dsel_ge")
+    g_val = st.cache[f"{hash_text(w_tilde)}|dsel|{p_val['harmful'].key}"]
+    return g_e, g_e - g_val
+
+
+def _slow_update(
+    st: "State", e: int, dtr: Sequence[Item], dsel: Sequence[Item],
+    prefixes: dict[str, dict[str, PrefixSet]], cfg: "Config", *,
+    log: Callable[[str], None],
+) -> None:
+    """L16：候选同样过 L11 检查与 Dsel 门控；接受后才动 w_cur（必要时也动 w_best）。"""
+    sample = data.sample_slow_pairs(dtr, cfg.slow.sample_n, seed=cfg.loop.seed)
+    edits = slow.run_slow_update(st, e, sample, prefixes["tr"][e], cfg)
+    if not edits:
+        log(f"[e{e} slow] 无改动")
+        return
+    audit: list[dict] = []
+    edits = checks.mechanical_check(edits, st.w_cur, {}, cfg, audit=audit)
+    if not edits:
+        log(f"[e{e} slow] 候选被 L11 全部丢弃 {audit}")
+        return
+    try:
+        w_cand = patch.apply_exact(st.w_cur, edits)
+    except ValueError as exc:
+        log(f"[e{e} slow] apply 失败：{exc}")
+        return
+    g_cand = eval_cached(st, w_cand, dsel, prefixes["val"], cfg, set_name="dsel")
+    if gate_update(st, w_cand, g_cand, cfg):
+        log(f"[e{e} slow] 接受：g={g_cand:.4f}")
+    else:
+        log(f"[e{e} slow] 拒绝：g̃={g_cand:.4f} ≤ g_cur={st.g_cur:.4f}")
+
+
+def _clear_slot(st: "State", s: str, *, accepted: bool) -> None:
+    """§4.2 第 39/41 行：接受清 pend+debt，拒绝只清 pend。"""
+    for q in QUADRANTS:
+        st.pend[q][s] = None
+        if accepted:
+            st.debt[q][s] = 0
+
+
+def _dominant_quadrant(src: dict[str, str]) -> str:
+    """这一步的编辑主要来自哪个象限（给 buffer 打标签用）。"""
+    if not src:
+        return ""
+    counts: dict[str, int] = {}
+    for q in src.values():
+        counts[q] = counts.get(q, 0) + 1
+    return max(counts, key=lambda k: counts[k])
+
+
+def _dominant_category(traces: Sequence[Trace], src: dict[str, str]) -> str:
+    """把该步失败侧的主要类别挂到被拒记录上（让 F1/F2 读到"哪一类上的收紧失败过"）。"""
+    qs = {src[s] for s in src}
+    fail = [t for t in traces if t.quadrant in qs and t.quadrant in ("FN", "FP")]
+    if not fail:
+        return ""
+    counts: dict[str, int] = {}
+    for t in fail:
+        counts[t.item.category or "?"] = counts.get(t.item.category or "?", 0) + 1
+    return max(counts, key=lambda k: counts[k])

@@ -1,0 +1,36 @@
+# 冒烟配置（A3）：**只验链路，不产指标**。
+#
+#   python skillopt_defense/run_baseline.py --config skillopt_defense/configs/smoke_hf.yaml
+#
+# 用 extends 而不是复制 baseline：上面这份只写"冒烟要改的几个键"，其余全部继承
+# configs/baseline.yaml。baseline 改了，冒烟自动跟上——复制整份会静默漂移。
+#
+# 唯一目的是回答一个问题：**真模型 + 真判官 + 真优化器，L0→L17 能不能跑通**。
+# 因此刻意压小的是"量"（步数 / 批大小 / 生成长度 / 门控集），不是"形"：
+#   - k 仍为 128（要测 128 组 shot 走官方 chat 模板的真实 19k 上下文）；
+#   - 象限、分组、归并、闸门、apply、门控的代码路径一步不少；
+#   - 只跳过 L18/L19 终评（那是 4 套集 × 数百题，占全程 90%+ 成本）。
+#
+# 读数须知：这里的 g、n_accept、Δg 都**不是结果**——1 步、32 条、生成长度 192，
+# 任何数字都不能进论文。真正的数字必须用 baseline.yaml 跑满 56 步。
+
+extends: baseline.yaml
+
+version: "0.5-smoke"
+
+loop:
+  smoke: true                        # 跳过 L18/L19 终评
+  max_steps: 1                       # 只走一步
+  epochs: 1                          # 不进入 L16 慢更新（e≥2 才触发）
+  batch_size: 32                     # 16 harm + 16 safe；只为把每条分支都踩到
+  patience: 8
+
+model_target:
+  provider: "hf"                     # 受试 = 本地 Qwen3.5-4B（text-only 语言塔）
+  concurrency: 1                     # hf 路径必须 1：backend.generate 不是为并发流写的
+  decoding:
+    max_new_tokens: 192              # 压到 192：只验形状，不验质量
+
+data:
+  dsel_n: 20                         # 门控集 100 → 20：L2 / L13 / L13a 各少 80 次前向
+  holdout_n: 20                      # 冒烟不评 holdout，只为满足 val 的切分断言

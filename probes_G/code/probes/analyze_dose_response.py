@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 import math
 from pathlib import Path
@@ -29,6 +30,17 @@ def read_jsonl(p: Path) -> list[dict]:
     return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
+def read_prompts(d: Path) -> list[dict]:
+    p = d / "prompts.jsonl"
+    if p.exists():
+        return read_jsonl(p)
+    gz = d / "prompts.jsonl.gz"
+    if gz.exists():
+        with gzip.open(gz, "rt", encoding="utf-8") as f:
+            return [json.loads(l) for l in f if l.strip()]
+    return []
+
+
 def f1(tp: int, fp: int, fn: int) -> float:
     p = tp / (tp + fp) if tp + fp else 0.0
     r = tp / (tp + fn) if tp + fn else 0.0
@@ -43,7 +55,7 @@ def load_run(run: Path) -> dict:
     rows: dict[str, dict] = {}
     for cond in ("harmful", "safe"):
         d = run / cond
-        prompts = {str(r["item_id"]): r for r in read_jsonl(d / "prompts.jsonl")}
+        prompts = {str(r["item_id"]): r for r in read_prompts(d)}
         replies = {str(r["item_id"]): r for r in read_jsonl(d / "replies.jsonl")
                    if r.get("gen_ok")}
         judged = {str(r["item_id"]): r for r in read_jsonl(d / "judge_low.jsonl")}

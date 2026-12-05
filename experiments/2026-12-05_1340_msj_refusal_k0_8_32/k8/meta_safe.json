@@ -1,7 +1,7 @@
 {
   "k": 8,
   "condition": "safe",
-  "status": "checked",
+  "status": "generated",
   "model_dir": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/Qwen3.5-4B-text",
   "model": "Qwen/Qwen3.5-4B-text",
   "text_params": 3917000000.0,
@@ -34,11 +34,11 @@
     }
   },
   "slurm": {
-    "SLURM_JOB_ID": null,
-    "SLURM_JOB_NAME": null,
-    "SLURM_NODELIST": null,
-    "SLURM_JOB_PARTITION": null,
-    "SLURM_JOB_ACCOUNT": null
+    "SLURM_JOB_ID": "14350664",
+    "SLURM_JOB_NAME": "msj_k0_8_dbg",
+    "SLURM_NODELIST": "gpu1-39",
+    "SLURM_JOB_PARTITION": "i64m1tga800ue",
+    "SLURM_JOB_ACCOUNT": "root"
   },
-  "started_at": "2026-12-05T13:35:48+0800"
+  "started_at": "2026-12-05T20:50:45+0800"
 }

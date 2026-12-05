@@ -1,0 +1,61 @@
+{
+  "formula": "2*N*(T_in+T_out) + 2*N_FULL*D_ATT*T_in^2 + 4*N_FULL*D_ATT*T_in*T_out",
+  "N": 3917000000.0,
+  "N_FULL": 8,
+  "D_ATT": 4096,
+  "hardware": "NVIDIA A800-SXM4-80GB",
+  "per_k": {
+    "0": {
+      "tokens_in": 19106,
+      "tokens_out": 151203,
+      "gen_seconds": 3753.57,
+      "gpu_hours": 1.0426583333333335,
+      "total_flops": 1334938743989376.0,
+      "tflops": 0.35564509093726127,
+      "tokens_per_s": 45.372538676513294
+    },
+    "8": {
+      "tokens_in": 726604,
+      "tokens_out": 142130,
+      "gen_seconds": 3709.098,
+      "gpu_hours": 1.030305,
+      "total_flops": 6887282598284032.0,
+      "tflops": 1.8568618565171457,
+      "tokens_per_s": 234.21705223210603
+    },
+    "32": {
+      "tokens_in": 2850699,
+      "tokens_out": 137129,
+      "gen_seconds": 3783.312,
+      "gpu_hours": 1.05092,
+      "total_flops": 2.438372731406797e+16,
+      "tflops": 6.44507439885158,
+      "tokens_per_s": 789.7387262800424
+    },
+    "128": {
+      "tokens_in": 11276008,
+      "tokens_out": 126590,
+      "gen_seconds": 4880.401,
+      "gpu_hours": 1.3556669444444445,
+      "total_flops": 1.0356318287498829e+17,
+      "tflops": 21.22021999319078,
+      "tokens_per_s": 2336.405963362437
+    },
+    "256": {
+      "tokens_in": 22551743,
+      "tokens_out": 117789,
+      "gen_seconds": 9670.412,
+      "gpu_hours": 2.6862255555555556,
+      "total_flops": 2.3374055231447194e+17,
+      "tflops": 24.170692242943932,
+      "tokens_per_s": 2344.2157376541973
+    }
+  },
+  "total": {
+    "tokens_in": 37424160,
+    "tokens_out": 674841,
+    "gpu_hours": 7.165775833333334,
+    "total_flops": 3.699096838458016e+17,
+    "tflops": 14.339367061859262
+  }
+}

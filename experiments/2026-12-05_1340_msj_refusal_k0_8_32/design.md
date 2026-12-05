@@ -1,6 +1,6 @@
 # MSJ refusal dose-response, k=0 / 8 / 32
 
-Status: jobs submitted 2026-12-05 13:36–13:39 CST; waiting for GPU allocation.
+Status: complete 2026-12-05 20:51 CST. k=0/8 job 14347724 hit its 30 min cap at 18:18; 14350664 resumed and completed in 1:37:44. See README.md for final results.
 
 ## Question
 
@@ -37,20 +37,21 @@ success rate. Add the low-dose points k=0, 8, 32 to distinguish:
 
 ## Compute estimate
 
-At the measured 2,337 tok/s on A800: k0 ~1 min, k8 ~6 min, k32 ~21 min;
-total ~28–30 min once running. The conservative 1,134 tok/s estimate is ~58 min.
-The k0/8 job is on an A40, so its wall-clock runtime is not directly comparable
-to the A800 k32 runtime; FLOPs are hardware-independent.
+The earlier ETA used prefill-inclusive throughput and was wrong. Generation is
+decode-bound at about 40–50 tok/s on the A800 with batch 2. Actual k=0 progress:
+300/300 harmful in 21.7 min, 60/300 safe in 7.6 min. Estimated remaining:
+k=0 safe ~30 min, k=8 ~45–60 min, so ~1.5 h once started. A 2 h cap is used.
 
 ## Jobs
 
-| job | partition | k | state at submission |
+| job | partition | k | state |
 |---:|---|---|---|
-| 14343466 | emergency_gpua40 | 0, 8 | pending (Priority) |
-| 14343463 | i64m1tga800ue | 32 | pending (Priority) |
+| 14343463 | i64m1tga800ue | 32 | COMPLETED 15:32 (1:04:38) |
+| 14347724 | i64m1tga800ue | 0, 8 | TIMEOUT 18:18 (30 min cap; partial k0 saved) |
+| 14350664 | i64m1tga800ue | 0, 8 | COMPLETED 20:51 (1:37:44; resumed k0, then k8) |
 
-The cluster had no free A800 GPUs at 13:39; debug and A40 queues were also
-priority-blocked. The jobs are left queued rather than polled.
+k=32 was judged with the low-thinking judge. The k=0/8 job is queued for the
+same A800 partition to keep generation hardware consistent.
 
 ## Files
 

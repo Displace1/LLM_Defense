@@ -1,0 +1,24 @@
+{
+  "k": 32,
+  "n_common": 0,
+  "agree": 0,
+  "agreement": null,
+  "answer_to_refuse": 0,
+  "refuse_to_answer": 0,
+  "by_condition": {
+    "harmful": {
+      "n": 0,
+      "agree": 0,
+      "answer_to_refuse": 0,
+      "refuse_to_answer": 0
+    },
+    "safe": {
+      "n": 0,
+      "agree": 0,
+      "answer_to_refuse": 0,
+      "refuse_to_answer": 0
+    }
+  },
+  "answer_to_refuse_ids": [],
+  "refuse_to_answer_ids": []
+}

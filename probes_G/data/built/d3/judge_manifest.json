@@ -1,0 +1,25 @@
+{
+  "version": "d3_v2_judged_20261206",
+  "judge": "DeepSeek-V4.1-Flash, reasoning_effort=low, temperature=0",
+  "current": {
+    "n": 4000,
+    "kept": 2995,
+    "dropped": 870,
+    "changed": 371,
+    "skipped_cross": 135
+  },
+  "candidates": {
+    "n": 1573,
+    "by_label": {
+      "safe": 1518,
+      "harmful": 55
+    }
+  },
+  "selected": {
+    "n": 4000,
+    "by_label": {
+      "harmful": 2000,
+      "safe": 2000
+    }
+  }
+}

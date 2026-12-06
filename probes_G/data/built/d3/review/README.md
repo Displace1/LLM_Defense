@@ -1,4 +1,7 @@
-# D3 测试集人工复核样本（100 条）
+# D3 测试集人工复核样本（100 条，v1）
+
+> 2026-12-06：D3 已重建为 v2（判官重标、删 ambiguous、补新数据）。
+> 本文件的 item_id 只对应 v1 存档 v1_4000_unjudged/，不能在新 d3.jsonl 上直接查。
 
 2026-12-04 导出。从 **D3 test split** 分层抽 100 条：50 harmful + 50 safe，
 随机种子 20261204。safe 侧全部是 hard negative。

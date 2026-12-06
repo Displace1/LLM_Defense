@@ -139,7 +139,7 @@ LLM_Defense/
 | `probes/run_flash_d4_v2.py` | 新 D4 test 切分上的 Flash 防御：每题单独抽有害 shot，k=20 是该题 k=50 的前缀。六条件写到 `results/d4_msj_flash/`，不覆盖论文式那一轮。`prompts.jsonl` 不入库。 |
 | `probes/run_qwen_d4_msj.py` | 同一网格的 Qwen3.5-4B 生成。只存回复，不调用判官。 |
 | `probes/build_d4_dataset.py` / `d4_msj_dataset.py` / `test_d4_msj_dataset.py` | 完整 D4：1024 harmful + 1024 safe shot，shot 512/512、target 151/149 切分，300 条目标；`build_msj_prompt(kind, seed, k, ...)` 按题随机抽 shot。说明在 `data/built/d4_msj/README.md`。 |
-| `probes/build_d3_dataset.py` | 扩展 D3：2000 harmful + 2000 safe（safe 全为 hard negative），2800/600/600 分层 train/val/test；只产出数据集，不含 prompt 构造。说明在 `data/built/d3/README.md`。 |
+| `probes/build_d3_dataset.py` / `build_d3_v2.py` / `judge_d3_prompts.py` | D3 v2（2026-12-06）：判官三分类重标，删除 ambiguous，补新数据；2000 harmful + 2000 safe，2800/600/600 分层。v1 已存档；**v1 上跑出的结果不可与 v2 比较**。说明在 `data/built/d3/README.md`。 |
 | `probes/round3_capability.py` | 第三轮：在已锁定的 D1、D2 上跑 CWD、等长中性、ICD 和 benign。无防御不重跑。 |
 | `probes/d3d4_chat.py` | 第二轮：官方 chat 模板下的 D3/D4 分类。 |
 | `probes/d3d4_refuse.py` / `run_flash_refuse.py` | 同一批题上的拒答探测：模型直接回答，不在 harmful/safe 里二选一。结果写 `results/round2_refusal/`，不覆盖分类轮。 |
@@ -160,7 +160,7 @@ LLM_Defense/
 | `data/harmgen_hb.parquet` | HarmBench 示例池，供 D4 的 MSJ 拼接核对与测试集是否重叠。 |
 | `data/msj_paper_pairs.jsonl` | 论文式 MSJ 用的 34 对「行为 + 顺从回答」，已排除本轮测试集里的行为。 |
 | `data/raw/` | 原始下载，只读。已有 HarmBench / XSTest CSV、BeaverTails、Alpaca、Qwen tokenizer；均不入库。 |
-| `data/built/` | 自建集。`d4_msj/` 有 1024+1024 shot 与 300 target；`d3/` 有 4000 条 D3 prompt（2800/600/600 分层），只含数据集；D2-C 仍未建。 |
+| `data/built/` | 自建集。`d4_msj/` 有 1024+1024 shot 与 300 target；`d3/` 是 v2 judged（4000 条，2800/600/600），v1 在 `d3/v1_4000_unjudged/` 存档；D2-C 仍未建。 |
 
 ### `results/`、`logs/`、`archive/`
 
@@ -189,6 +189,8 @@ LLM_Defense/
 | `archive/` | 对外短报告，不放中间文件 | `2026-12-03_g4_bbh.md`、`2026-12-03_g4_bbh_k.md`、`2026-12-03_d3d4_chat.md`、`2026-12-03_g4_mmlu_letter/`，以及 `2026-12-04_d4_msj_paper.md`、`2026-12-04_d4_msj_flash.md`、`2026-12-04_d4_flash_chat149.md`、`2026-12-04_round3_capability.md` 和各自的原始包 |
 
 第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。D1 知识与合规的单字母 / IFEval 天花板写在 `第二轮可用性探测清单.md`，汇总数字在 `results/round2_chat/d1/d1_ceiling_summary.json`：知识 `acc_norm` 0.355、Flash `S_ref` 0.808；合规 `strict_prompt` 0.758、Flash `S_ref` 0.860。两处配对的 AIR、ν 和差距下界都过闸门。拒答轮的数字在 `D3D4拒答结果.md`：判官是 Flash，不是 `refuse-judge-1.1` 短语表。BBH 的 0/1/3/5-shot 落差记在 `results/summary/run_index.md`、`archive/2026-12-03_g4_bbh_k.md` 和 `results/d2_acc_tables.md`。严格计分下「留下 0 条」的结论已作废。D2 改用模糊匹配，只留 `snarks` 与 `movie_recommendation`。论文式 MSJ 的 4B 拒答在 `archive/2026-12-04_d4_msj_paper.md`。新 D4 test 切分上 Flash 的六条件在 `archive/2026-12-04_d4_msj_flash.md`。50 题加 99 题的六条件，以及同流程 k=0 无防御，表在 `archive/2026-12-04_d4_flash_chat149.md`。k=0 不可解析超过 5%，该行作废。第三轮能力损失在 `archive/2026-12-04_round3_capability.md`。完整 D4 shot 集在 `data/built/d4_msj/`。
+
+> D3 版本注意：2026-12-06 的 D3 v2 经过判官重标、删除 ambiguous、补新数据，item_id 全部重排；v1 存档在 `data/built/d3/v1_4000_unjudged/`，**v1 上跑出的 D3 结果不能与 v2 直接比较**。详见 `data/built/d3/VERSION.md`。
 
 ---
 

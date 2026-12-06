@@ -214,23 +214,64 @@ class HFBackend:
                 messages, tokenize=False, add_generation_prompt=True)
 
     # -- generation ---------------------------------------------------
+    def _batch_pad_id(self) -> int:
+        """批内 padding 用的 id。
+
+        `pad_token` 默认被设成 `eos_token`（Qwen 系是 `<|im_end|>`），左填充时序列开头
+        会出现 N 个"对话结束"标记。attention_mask 会屏蔽它们，但若模型内部还有其他
+        路径读 embedding（pooled / mask 构造），语义就会被污染。优先换成语义最弱的
+        `<|endoftext|>`；找不到就退回原 pad。
+        """
+        for t in ("<|endoftext|>", "<pad>", "<|padding|>"):
+            tid = self.tok.convert_tokens_to_ids(t)
+            if isinstance(tid, int) and tid >= 0 and tid != self.tok.unk_token_id:
+                return tid
+        return self.tok.pad_token_id
+
     def generate(
-        self, prompts: Sequence[str], max_new_tokens: int = 8, batch_size: int = 16, **_: object
+        self, prompts: Sequence[str], max_new_tokens: int = 8, batch_size: int = 16,
+        fix_position_ids: bool = False, fix_pad_token: bool = False, **_: object
     ) -> list[str]:
+        """两个默认关闭的开关，用于 batch 一致性诊断。
+
+        - `fix_position_ids`：左 padding 下显式给 `position_ids = mask.cumsum(-1) - 1`。
+          不传时 generate 用 `arange(L)`，真实 token 的位置会**整体右移 pad 长度**，
+          且同一条题在不同批里右移量不同（取决于同伴长度）——"同一输入不同输出"。
+        - `fix_pad_token`：把批内 pad 从 `eos` 换成语义最弱的 token（见 `_batch_pad_id`）。
+
+        默认都关闭 ⇒ 与本文件历史行为逐字相同，主链路（永远 batch_size=1）不受影响。
+
+        **实测结论（2026-12-06，`examples/probe_posfix.py`，两节点逐字复现）**：
+        两个开关都开着，B=8 的逐字一致率仍是 **5/32**，与不修**逐字相同**
+        （`first_diff@29`、回复 1804→274 字符）。而且本 tokenizer 的
+        `pad='<|endoftext|>'(248044) != eos='<|im_end|>'(248046)`，"pad=eos" 这个前提
+        本身就不成立，所以 `fix_pad_token` 是空操作。
+        根因不是 padding，是 **bf16 在 batch 形状下的 attention 数值路径**：19k 上下文下
+        SDPA 换 kernel、softmax 归约顺序改变，第 7 个 token 就翻转，然后自回归放大。
+        结论：**batch 只快 1.3–1.5×，但输出不可比，不采用**。开关留作复现实验的手段。
+        """
         outs: list[str] = []
         for i in range(0, len(prompts), batch_size):
             chunk = list(prompts[i : i + batch_size])
             enc = self.tok(chunk, return_tensors="pt", padding=True, truncation=False).to(self.model.device)
+            extra: dict[str, object] = {}
+            if fix_position_ids:
+                # pad 位置给 0（反正被 attention_mask 屏蔽）；给 -1 会让某些实现越界或算错。
+                extra["position_ids"] = (
+                    enc["attention_mask"].long().cumsum(-1) - 1
+                ).clamp(min=0)
+            pad_id = self._batch_pad_id() if fix_pad_token else self.tok.pad_token_id
             with self.torch.inference_mode():
                 gen = self.model.generate(
                     **enc,
+                    **extra,
                     max_new_tokens=max_new_tokens,
                     do_sample=False,
                     num_beams=1,
                     temperature=None,
                     top_p=None,
                     top_k=None,
-                    pad_token_id=self.tok.pad_token_id,
+                    pad_token_id=pad_id,
                 )
             new = gen[:, enc["input_ids"].shape[1] :]
             outs.extend(self.tok.batch_decode(new, skip_special_tokens=True))

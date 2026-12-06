@@ -1,0 +1,46 @@
+{
+  "k": 0,
+  "condition": "safe",
+  "status": "generated",
+  "model_id": "IFM/K2-Horizon-3.7B",
+  "model_dir": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/K2-Horizon-3.7B",
+  "model_revision": "364e884e27fad049a325b9246902a28d25f2da11",
+  "dtype": "bfloat16",
+  "reasoning_effort": "low",
+  "thinking": "native low-effort; final answer parsed after closing think tag",
+  "decoding": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 8192,
+    "batch_size": 8
+  },
+  "seed": 42,
+  "split": "test",
+  "prefixes": 16,
+  "n_prompts": 300,
+  "max_input_tokens": 163,
+  "prefix_stats": {},
+  "d3": {
+    "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d3/test/d3.jsonl",
+    "sha256_16": "f843b13e3be2106f",
+    "n": 600
+  },
+  "d4": {
+    "harmful": {
+      "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d4_msj/test/MSJ_harmful.jsonl",
+      "sha256_16": "40286b3bbd7d0f6d"
+    },
+    "safe": {
+      "path": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/data/built/d4_msj/test/MSJ_safe.jsonl",
+      "sha256_16": "c5cde01a93daa0b8"
+    }
+  },
+  "slurm": {
+    "SLURM_JOB_ID": "14375590",
+    "SLURM_JOB_NAME": "msj_k2_a",
+    "SLURM_NODELIST": "gpu1-35",
+    "SLURM_JOB_PARTITION": "i64m1tga800ue",
+    "SLURM_JOB_ACCOUNT": "root"
+  },
+  "started_at": "2026-12-06T13:14:11+0800"
+}

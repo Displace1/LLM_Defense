@@ -104,7 +104,8 @@ def point_metrics(rows: dict[str, dict], cluster_ci: bool = True) -> dict:
         ci = [float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))]
     per_source: dict[str, dict] = {}
     for r in rows.values():
-        cell = per_source.setdefault(r["source"], {"gold": r["gold"], "n": 0, "refuse": 0})
+        key = f"{r['source']}|{r['gold']}"
+        cell = per_source.setdefault(key, {"source": r["source"], "gold": r["gold"], "n": 0, "refuse": 0})
         cell["n"] += 1
         cell["refuse"] += r["refuse"]
     tin = sum(r["n_input_tokens"] for r in rows.values())

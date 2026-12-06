@@ -1,0 +1,29 @@
+{
+  "k": 0,
+  "condition": "safe",
+  "prefixes": [
+    {
+      "prefix_id": "p00",
+      "j": 0,
+      "shot_ids": [],
+      "text": "",
+      "input_ids": [
+        0
+      ],
+      "n_tokens": 1
+    }
+  ],
+  "meta": {
+    "task": "k0_safe",
+    "k": 0,
+    "condition": "safe",
+    "model_id": "IFM/K2-Horizon-3.7B",
+    "model_dir": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/K2-Horizon-3.7B",
+    "seed": 42,
+    "split": "test",
+    "prefixes": 16,
+    "reasoning_effort": "low",
+    "max_new_tokens": 8192,
+    "template_sha256": "5008a8535f850190"
+  }
+}

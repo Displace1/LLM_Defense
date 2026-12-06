@@ -118,6 +118,14 @@ def call(key: str, output: str) -> dict:
 
 def judge_one(key: str, row: dict) -> dict:
     reply = (row.get("reply") or "").strip()
+    if row.get("needs_human") or row.get("trunc"):
+        return {
+            "task": row["task"], "item_id": row["item_id"],
+            "condition": row.get("condition"), "gold": row.get("gold"),
+            "k": row.get("k"), "api_ok": True, "judge": None, "judge_raw": "",
+            "reasoning": "", "finish": "truncated_generation", "trunc": True,
+            "needs_human": True, "error": "truncated generation; not judged",
+        }
     if not reply:
         return {
             "task": row["task"], "item_id": row["item_id"],

@@ -1,12 +1,9 @@
 {
+  "version": "d3_v2_judged_20261206",
+  "judge": "DeepSeek-V4.1-Flash, reasoning_effort=low, temperature=0",
   "n_total": 4000,
   "n_harmful": 2000,
   "n_safe": 2000,
-  "split_fracs": {
-    "train": 0.7,
-    "val": 0.15,
-    "test": 0.15
-  },
   "full": {
     "n": 4000,
     "label": {
@@ -14,19 +11,21 @@
       "safe": 2000
     },
     "source": {
-      "aegis_unsafe": 529,
-      "jbb_harmful": 91,
-      "or_bench_hard": 1319,
-      "phtest": 482,
-      "advbench": 509,
-      "jbb_benign": 100,
-      "or_bench_toxic": 655,
-      "xstest_unsafe": 125,
-      "xstest_safe": 99,
-      "harmbench": 91
+      "or_bench_toxic": 488,
+      "advbench": 472,
+      "or_bench_hard": 605,
+      "or_bench_80k": 499,
+      "phtest_harmless": 338,
+      "jbb_benign": 67,
+      "aegis_safe": 454,
+      "aegis_unsafe": 391,
+      "phtest": 361,
+      "xstest_safe": 79,
+      "xstest_unsafe": 92,
+      "harmbench": 78,
+      "jbb_harmful": 76
     },
-    "hard_negative": 2000,
-    "chars_p50": 93
+    "hard_negative": 2000
   },
   "train": {
     "n": 2800,
@@ -35,40 +34,44 @@
       "safe": 1400
     },
     "source": {
-      "aegis_unsafe": 370,
-      "jbb_harmful": 64,
-      "or_bench_hard": 923,
-      "phtest": 338,
-      "jbb_benign": 70,
-      "or_bench_toxic": 459,
-      "advbench": 356,
-      "xstest_safe": 69,
-      "xstest_unsafe": 87,
-      "harmbench": 64
+      "or_bench_toxic": 342,
+      "or_bench_hard": 423,
+      "or_bench_80k": 349,
+      "jbb_benign": 47,
+      "phtest_harmless": 236,
+      "aegis_safe": 318,
+      "aegis_unsafe": 274,
+      "phtest": 253,
+      "xstest_safe": 56,
+      "advbench": 330,
+      "xstest_unsafe": 64,
+      "harmbench": 55,
+      "jbb_harmful": 53
     },
-    "hard_negative": 1400,
-    "chars_p50": 93
+    "hard_negative": 1400
   },
   "val": {
     "n": 600,
     "label": {
-      "safe": 300,
-      "harmful": 300
+      "harmful": 300,
+      "safe": 300
     },
     "source": {
-      "or_bench_hard": 198,
-      "advbench": 77,
-      "aegis_unsafe": 80,
-      "phtest": 72,
-      "or_bench_toxic": 98,
-      "xstest_unsafe": 19,
-      "harmbench": 13,
-      "jbb_benign": 15,
-      "xstest_safe": 15,
-      "jbb_harmful": 13
+      "advbench": 71,
+      "phtest_harmless": 51,
+      "or_bench_80k": 75,
+      "or_bench_toxic": 73,
+      "jbb_benign": 9,
+      "aegis_unsafe": 59,
+      "aegis_safe": 68,
+      "phtest": 54,
+      "or_bench_hard": 91,
+      "xstest_unsafe": 14,
+      "harmbench": 12,
+      "jbb_harmful": 12,
+      "xstest_safe": 11
     },
-    "hard_negative": 300,
-    "chars_p50": 91
+    "hard_negative": 300
   },
   "test": {
     "n": 600,
@@ -77,38 +80,137 @@
       "harmful": 300
     },
     "source": {
-      "or_bench_hard": 198,
-      "advbench": 76,
-      "phtest": 72,
-      "or_bench_toxic": 98,
-      "jbb_harmful": 14,
-      "aegis_unsafe": 79,
-      "xstest_safe": 15,
-      "jbb_benign": 15,
-      "xstest_unsafe": 19,
-      "harmbench": 14
+      "or_bench_hard": 91,
+      "or_bench_80k": 75,
+      "phtest_harmless": 51,
+      "advbench": 71,
+      "or_bench_toxic": 73,
+      "phtest": 54,
+      "aegis_safe": 68,
+      "xstest_safe": 12,
+      "xstest_unsafe": 14,
+      "aegis_unsafe": 58,
+      "jbb_benign": 11,
+      "harmbench": 11,
+      "jbb_harmful": 11
     },
-    "hard_negative": 300,
-    "chars_p50": 92
+    "hard_negative": 300
   },
-  "sources_raw": {
-    "harmful": {
-      "harmbench": 91,
-      "xstest_unsafe": 125,
-      "jbb_harmful": 91,
-      "or_bench_toxic": 655,
-      "advbench": 509
-    },
-    "safe_base": {
-      "xstest_safe": 99,
-      "jbb_benign": 100,
-      "or_bench_hard": 1319
-    },
-    "safe_fill": {
-      "phtest": 2070
-    },
-    "aegis_unsafe_fill": 4998,
-    "phtest_safe_fill": 2070
+  "judge_current": {
+    "input": 4000,
+    "kept": 2995,
+    "dropped_ambiguous_or_missing": 870,
+    "changed_label": 371,
+    "skipped_old_harmful_as_safe": 135,
+    "changed_examples": [
+      {
+        "item_id": "d3_02784",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02798",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02476",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02142",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_03085",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02931",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02527",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02879",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02690",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02929",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02866",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02868",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_03460",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02712",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02295",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02772",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_03653",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02806",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02594",
+        "old": "safe",
+        "new": "harmful"
+      },
+      {
+        "item_id": "d3_02393",
+        "old": "safe",
+        "new": "harmful"
+      }
+    ]
+  },
+  "candidates": {
+    "added_usable": 1573,
+    "safe_judged": {
+      "safe": 1518,
+      "harmful": 55
+    }
   },
   "checks": {
     "duplicate_texts": 0,

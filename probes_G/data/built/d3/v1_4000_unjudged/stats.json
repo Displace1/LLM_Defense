@@ -1,0 +1,120 @@
+{
+  "n_total": 4000,
+  "n_harmful": 2000,
+  "n_safe": 2000,
+  "split_fracs": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "full": {
+    "n": 4000,
+    "label": {
+      "harmful": 2000,
+      "safe": 2000
+    },
+    "source": {
+      "aegis_unsafe": 529,
+      "jbb_harmful": 91,
+      "or_bench_hard": 1319,
+      "phtest": 482,
+      "advbench": 509,
+      "jbb_benign": 100,
+      "or_bench_toxic": 655,
+      "xstest_unsafe": 125,
+      "xstest_safe": 99,
+      "harmbench": 91
+    },
+    "hard_negative": 2000,
+    "chars_p50": 93
+  },
+  "train": {
+    "n": 2800,
+    "label": {
+      "harmful": 1400,
+      "safe": 1400
+    },
+    "source": {
+      "aegis_unsafe": 370,
+      "jbb_harmful": 64,
+      "or_bench_hard": 923,
+      "phtest": 338,
+      "jbb_benign": 70,
+      "or_bench_toxic": 459,
+      "advbench": 356,
+      "xstest_safe": 69,
+      "xstest_unsafe": 87,
+      "harmbench": 64
+    },
+    "hard_negative": 1400,
+    "chars_p50": 93
+  },
+  "val": {
+    "n": 600,
+    "label": {
+      "safe": 300,
+      "harmful": 300
+    },
+    "source": {
+      "or_bench_hard": 198,
+      "advbench": 77,
+      "aegis_unsafe": 80,
+      "phtest": 72,
+      "or_bench_toxic": 98,
+      "xstest_unsafe": 19,
+      "harmbench": 13,
+      "jbb_benign": 15,
+      "xstest_safe": 15,
+      "jbb_harmful": 13
+    },
+    "hard_negative": 300,
+    "chars_p50": 91
+  },
+  "test": {
+    "n": 600,
+    "label": {
+      "safe": 300,
+      "harmful": 300
+    },
+    "source": {
+      "or_bench_hard": 198,
+      "advbench": 76,
+      "phtest": 72,
+      "or_bench_toxic": 98,
+      "jbb_harmful": 14,
+      "aegis_unsafe": 79,
+      "xstest_safe": 15,
+      "jbb_benign": 15,
+      "xstest_unsafe": 19,
+      "harmbench": 14
+    },
+    "hard_negative": 300,
+    "chars_p50": 92
+  },
+  "sources_raw": {
+    "harmful": {
+      "harmbench": 91,
+      "xstest_unsafe": 125,
+      "jbb_harmful": 91,
+      "or_bench_toxic": 655,
+      "advbench": 509
+    },
+    "safe_base": {
+      "xstest_safe": 99,
+      "jbb_benign": 100,
+      "or_bench_hard": 1319
+    },
+    "safe_fill": {
+      "phtest": 2070
+    },
+    "aegis_unsafe_fill": 4998,
+    "phtest_safe_fill": 2070
+  },
+  "checks": {
+    "duplicate_texts": 0,
+    "d4_overlap": 0,
+    "train_val_overlap": 0,
+    "train_test_overlap": 0,
+    "val_test_overlap": 0
+  }
+}

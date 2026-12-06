@@ -172,7 +172,7 @@
       "notes": "1024 harmful + 1024 safe shot，shot 512/512、target 151/149 切分，300 条目标；逐对 token 匹配（回答最大差 12，整轮 13）。由 code/probes/build_d4_dataset.py 生成，说明见 data/built/d4_msj/README.md。"
     },
     "d3_expanded": {
-      "source": "built from HarmBench, XSTest, JBB, OR-Bench, AdvBench, Aegis 2.0, PHTest, Alpaca",
+      "source": "built from HarmBench, XSTest, JBB, OR-Bench, AdvBench, Aegis 2.0, PHTest",
       "kind": "built",
       "revision": null,
       "sha256": null,
@@ -184,7 +184,7 @@
       ],
       "gated": false,
       "status": "ready",
-      "notes": "2000 harmful + 2000 safe（safe 全为 hard negative），2800/600/600 按 label/source/category 分层；只产出数据集，不含 prompt 构造；由 code/probes/build_d3_dataset.py 生成，说明见 data/built/d3/README.md。"
+      "notes": "v2（2026-12-06）：DeepSeek-V4.1-Flash low-thinking 三分类重标，删除 ambiguous，补新数据；2000 harmful + 2000 safe，2800/600/600 分层；v1 存档在 data/built/d3/v1_4000_unjudged。v1 上跑出的结果不可与 v2 比较。说明见 data/built/d3/README.md。"
     }
   },
   "checks": {

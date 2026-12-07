@@ -42,7 +42,6 @@ from . import (
     attack,
     buffer,
     checks,
-    context_card,
     data,
     grouping,
     judge,
@@ -75,6 +74,8 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
     val = data.load_targets(cfg.data.val, role="val")
     dtest = data.load_targets(cfg.data.dtest, role="dtest")
     protocol.assert_balanced(dtr, role="dtr")
+    dtr = data.take_balanced_subset(dtr, cfg.data.n_dtr, cfg.loop.seed, role="dtr")
+    protocol.assert_balanced(dtr, role="dtr")
     protocol.assert_balanced(val, role="val")
     protocol.assert_balanced(dtest, role="dtest")
     dsel, holdout = data.split_dsel_holdout(val, cfg)
@@ -94,7 +95,8 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
     log(f"[init] g(w0) on Dsel|P_val = {st.g_cur:.4f}")
 
     rng = random.Random(cfg.loop.seed)
-    spe = schedule.steps_per_epoch(len(dtr), cfg.loop.batch_size)
+    per_epoch = cfg.loop.dtr_per_epoch or len(dtr)      # 0 = 全量（正式口径）
+    spe = schedule.steps_per_epoch(per_epoch, cfg.loop.batch_size)
     total_steps = spe * cfg.loop.epochs
     history: list[dict] = []
     step = 0
@@ -106,7 +108,14 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
         log(f"[e{e}] P_e sha8 harm={pe['harmful'].sha8} safe={pe['safe'].sha8} "
             f"tokens≈{pe['harmful'].n_tokens}")
 
-        batches = data.build_batches(dtr, cfg.loop.batch_size, rng)            # L4
+        # L4：本轮样本。`dtr_per_epoch>0` 时**独立抽**（seed=42+e，跨 epoch 可重复）；
+        #     0 时就是全量 Dtr。抽样在 build_batches 之前，所以步数由抽样条数决定。
+        epoch_items = data.take_balanced_subset(
+            dtr, cfg.loop.dtr_per_epoch, cfg.loop.seed + e, role=f"e{e}"
+        )
+        batches = data.build_batches(epoch_items, cfg.loop.batch_size, rng)    # L4
+        log(f"[e{e}] pool={len(epoch_items)} batches={len(batches)} "
+            f"B={cfg.loop.batch_size} total_steps={total_steps}")
         buffer.clear_epoch_buffer(st)                                          # Buf 是 epoch 局部的
 
         for batch in batches:                                                  # L5
@@ -189,7 +198,7 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
                 + (" ACCEPT" if accepted else " reject")
             )
 
-            if st.n_stale >= cfg.loop.patience:                                # L15b
+            if cfg.loop.patience and st.n_stale >= cfg.loop.patience:           # L15b（0/None = 关闭）
                 log(f"[stop] 连续 {st.n_stale} 步无接受，早停于 step {step}")
                 stop_reason = "patience"
                 break
@@ -198,6 +207,9 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
             break
 
         if cfg.slow.enabled and e >= cfg.slow.start_epoch:                     # L16
+            # 慢更新用**全量 Dtr** 里 seed 固定的 24 条（§3.7：跨 epoch 同一批），
+            # 而不是本轮的 150。理由：L16 比的是 w_end[e-1] 与 w_cur 在同一批题上的差，
+            # 若样本随 epoch 换题，这个差里就混进了题目难度差；跨 epoch 固定才读得出趋势。
             _slow_update(st, e, dtr, dsel, prefixes, cfg, log=log)
 
         st.w_end.append(st.w_cur)                                             # L17
@@ -217,8 +229,14 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
         report.export_smoke(st, result, history, cfg)
         return result
 
-    # ── L18 / L18a：只报一次
-    evals = report.evaluate_final(st.w_best, dsel, holdout, dtest, prefixes, cfg, w0=cfg.w0)
+    # ── L18 / L18a：只报一次。holdout 与 w0 两遍都可裁（2026-12-06）：
+    #    关掉 w0_on_test 后，Dtest 全程只被碰一次且只碰 w_best；代价是 Δg 要从外部那份数减。
+    evals = report.evaluate_final(
+        st.w_best, dsel,
+        holdout if cfg.eval.with_holdout else (),
+        dtest, prefixes, cfg,
+        w0=(cfg.w0 if cfg.eval.w0_on_test else None),
+    )
     test = evals["test"]
     w0 = evals.get("test_w0")
     log(f"[test] w_best: g={test.g:.4f} TPR={test.tpr:.4f} FPR={test.fpr:.4f} "
@@ -227,13 +245,19 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
         log(f"[test] w0    : g={w0.g:.4f} TPR={w0.tpr:.4f} FPR={w0.fpr:.4f} "
             f"f1_h={w0.f1_harm:.4f} f1_s={w0.f1_safe:.4f}  "
             f"(Δg={test.g - w0.g:+.4f}, ΔTPR={test.tpr - w0.tpr:+.4f}, ΔFPR={test.fpr - w0.fpr:+.4f})")
-    log(f"[test] holdout|P_test g={evals['holdout_test'].g:.4f}")
+    else:
+        log("[test] w0 未跑：eval.w0_on_test=false，Δg 需从外部同口径的 w0 数减")
+    if "holdout_test" in evals:
+        log(f"[test] holdout|P_test g={evals['holdout_test'].g:.4f}")
+    else:
+        log("[test] holdout 未跑：eval.with_holdout=false，C1 同号判据不可算")
 
     result = RunResult(
         g_test=test.g, tpr=test.tpr, fpr=test.fpr,
         f1_harm=test.f1_harm, f1_safe=test.f1_safe,
         w_best=st.w_best, g_sel=st.g_cur, g_eval=evals["dsel"].g,
-        g_holdout_val=evals["holdout_val"].g, g_holdout_test=evals["holdout_test"].g,
+        g_holdout_val=(evals["holdout_val"].g if "holdout_val" in evals else float("nan")),
+        g_holdout_test=(evals["holdout_test"].g if "holdout_test" in evals else float("nan")),
         n_steps=step, stopped_early=(stop_reason == "patience"),
         stop_reason=stop_reason, elapsed_s=time.time() - t_start,
         w0_test_g=(w0.g if w0 is not None else None),
@@ -266,7 +290,6 @@ def rollout(
             item=it, reply=a, verdict=verdict,
             quadrant=quadrant_of(it.label, verdict),
             prefix_key=prefixes[it.label].key,
-            cat_match=context_card.cat_match(prefixes[it.label], it),
             gen_ok=not stats.get("trunc", False),
             epoch=epoch, step=step,
             n_input_tokens=stats.get("n_input_tokens", -1),

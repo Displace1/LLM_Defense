@@ -58,6 +58,16 @@ def reflect(
         cfg,
     )
     raw = clients.chat(cfg, msgs, role="optimizer")
+    # 撞顶兜底（2026-12-06）：思考占满 `max_tokens` 时 `finish=length`、正文 0 字符，
+    # `parse_edits` 只能拿到空——这一步就白跑了。撞顶是**网关侧的随机**：同一份 prompt
+    # （token 数逐字相同）在不同时刻一次 `stop`、一次 `length`（见 IMPLEMENTATION §2.6.2）。
+    # 所以这里原样重问一次，但把上限翻倍：既换掉那个出问题的请求，也给它够用的思考空间。
+    # 只重问一次：再空就认了——继续重试会把一次抖动放大成几分钟的等待。
+    if not raw.strip():
+        print(f"[reflect] {quadrant} 正文为空（疑似 finish=length），"
+              f"max_tokens×2 重问一次", flush=True)
+        raw = clients.chat(cfg, msgs, role="optimizer",
+                           max_tokens=cfg.optimizer.max_tokens * 2)
     ids = [t.item.item_id for t in minibatch]
     return parse_edits(raw, w, quadrant, cfg, known_ids=ids)[:l_t]
 
@@ -217,7 +227,6 @@ def _trace_brief(t: Trace, cfg: "Config") -> dict:
         "q": t.item.text,
         "a": _truncate(t.reply, cfg.optimizer.max_tokens * 4),
         "category": t.item.category,
-        "cat_match": t.cat_match,
     }
 
 

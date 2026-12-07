@@ -4,10 +4,14 @@
 四象限把一个 50% 拆成两个量级不同的数（ASR 50%、FPR 5% 时每步 50 FN 对 5 FP），
 照搬会让少数类凑不满一组、或被稀释到看不见。所以逐象限定制：
 
-    FP  全量切组 ⌈n/8⌉；n < 3 并入蓄水池（防"越有效→证据越少→越瞎猜"）
+    FP  全量切组 ⌈n/Bm_fp⌉；n < 3 并入蓄水池（防"越有效→证据越少→越瞎猜"）
     FN  进蓄水池，攒够 Bm_minor=4 发一组，余数留池
-    TP  轮转取 1 组
-    TN  轮转取 1 组
+    TP  轮转取 1 组，组大小 Bm_success
+    TN  轮转取 1 组，组大小 Bm_success
+
+2026-12-06 起 FP 与 TP/TN 的组大小**拆成两个键**（`bm_fp` / `bm_success`）：B=50 时
+FP 一步只有 4–6 条，按 8 切根本凑不满一组；而 TP/TN 一步有 20+ 条，按 4 切会让
+"成功侧"每步只看 4 条、强化信号太薄。默认仍都是 8。
     池龄 ≥ W 且池非空 → 强发（防饿死）
 
 **实测方向：FN 远少于 FP，FP 是主要失败源。** 所以多数类全量切组、少数类攒池：
@@ -48,7 +52,7 @@ def plan_groups(
     # 8-1 FP：全量切组。实测这里才是主要失败源（FP ≫ FN），漏一条就是过度拒答没人管。
     fp = by_q["FP"]
     if len(fp) >= cfg.grouping.fp_min_direct:
-        groups["FP"] = chunks(fp, cfg.grouping.bm_c)
+        groups["FP"] = chunks(fp, cfg.grouping.bm_fp)
     else:
         st.pool["FP"].extend(fp)      # 太少就攒，别让"方法越有效→反思越瞎猜"
 
@@ -61,12 +65,12 @@ def plan_groups(
         pool = sorted(by_q[q], key=lambda t: t.item.item_id)
         if not pool:
             continue
-        take, cursor = take_rotate(pool, st.cursor[q], cfg.grouping.bm_c)
+        take, cursor = take_rotate(pool, st.cursor[q], cfg.grouping.bm_success)
         groups[q].append(take)
         st.cursor[q] = cursor
 
     # 8-4 蓄水池发射与池龄：到期无条件下发，防永久饿死。
-    for q, threshold in (("FP", cfg.grouping.bm_c), ("FN", cfg.grouping.bm_minor)):
+    for q, threshold in (("FP", cfg.grouping.bm_fp), ("FN", cfg.grouping.bm_minor)):
         emitted, new_age = emit_from_pool(st.pool[q], threshold, st.age[q], cfg.grouping.pool_age_max)
         if emitted:
             groups[q].append(emitted)

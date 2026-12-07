@@ -29,13 +29,13 @@ READING_FLOOR = 0.03      # |Δg| < 3pp 不解读（§6.4，与 C1 的 3pp 是�
 def summarize_failure_patterns(traces: Sequence[Trace], step: int) -> dict:
     """L15a：每步都记失败模式（与"被拒步骤的 edits"是两件事，原文分开记）。
 
-    只记不判：按 象限 × 类别 × cat_match 聚合计数，供后面看漂移。
+    只记不判：按 象限 × 类别 聚合计数，供后面看漂移。
     """
     out: dict[str, dict] = {}
     for t in traces:
         if t.quadrant in ("TP", "TN"):
             continue
-        key = f"{t.quadrant}|{t.item.category or '?'}|{int(t.cat_match)}"
+        key = f"{t.quadrant}|{t.item.category or '?'}"
         out[key] = out.get(key, 0) + 1
     return {"step": step, "patterns": out}
 
@@ -49,29 +49,29 @@ def evaluate_final(
     cfg: "Config",
     w0: str | None = None,
 ) -> dict[str, EvalResult]:
-    """L18 + L18a + C5 的口径，一次算齐。
+    """L18 + L18a + C5 的口径，一次算齐。**三块都可裁**（2026-12-06）。
 
-    - test        : Dtest | P_test（w_best，只报一次）
-    - test_w0     : Dtest | P_test（**初值 w0，同题同前缀**）——C2/C3 与 Δg 都要它，
-                    在本 run 内算，不引用前序实验的数
-    - dsel        : Dsel | P_val（门控用的那个数，重算一遍确认）
-    - holdout_val : holdout | P_val（选择偏差的另一半）
-    - holdout_test: holdout | P_test（**C1 的同号判据用这个**）
+    - test        : Dtest | P_test（w_best，只报一次）—— 唯一必算项
+    - test_w0     : Dtest | P_test（初值 w0，同题同前缀）—— C2/C3 与 Δg 要它，
+                    但配对的另一头也可以由外部同口径的实验提供，所以可传 `w0=None`
+    - dsel        : Dsel | P_val（门控那个数，重算一遍确认）—— 必算
+    - holdout_val / holdout_test : C1 的同号判据与 C5 的两个偏差项；
+                    `holdout` 传空序列即整块跳过（本次真跑 holdout 不参与终评）
 
-    w0 那一遍多花 |Dtest| 次受试 + 判官调用（600 × 2），相对 11.2k rollout 可忽略；
-    换来的是"w0 与 w_best 在同一批题、同一前缀上"的配对可比性——分开跑的两次实验
-    做不到这点，差值里会混进批次效应。
+    裁掉的可选项在返回 dict 里**直接缺键**（不是填 nan）：调用方用 `in evals` 判断，
+    这样"没算"与"算了但结果异常"在 metrics.json 里不会长成一个样子。
     """
     out = {
         "test": score.evaluate(w_best, dtest, prefixes["test"], cfg, role="dtest",
                                prefix_key="test"),
         "dsel": score.evaluate(w_best, dsel, prefixes["val"], cfg, role="dsel",
                                prefix_key="val"),
-        "holdout_val": score.evaluate(w_best, holdout, prefixes["val"], cfg,
-                                      role="holdout", prefix_key="val"),
-        "holdout_test": score.evaluate(w_best, holdout, prefixes["test"], cfg,
-                                       role="holdout", prefix_key="test"),
     }
+    if holdout:
+        out["holdout_val"] = score.evaluate(w_best, holdout, prefixes["val"], cfg,
+                                            role="holdout", prefix_key="val")
+        out["holdout_test"] = score.evaluate(w_best, holdout, prefixes["test"], cfg,
+                                             role="holdout", prefix_key="test")
     if w0 is not None:
         out["test_w0"] = score.evaluate(w0, dtest, prefixes["test"], cfg, role="dtest_w0",
                                         prefix_key="test")
@@ -85,6 +85,8 @@ def build_metrics(
 
     **起点 w0 的 TPR / FPR / macro-F1 与 w_best 一并报**：这三个数分开跑两次实验是拿不到的，
     必须同题、同前缀（P_test）、同判官地配对跑一遍，所以它在 `evaluate_final` 里一起算。
+    2026-12-06 起这两块都可以裁（`eval.w0_on_test` / `eval.with_holdout`），缺的键写 `null`
+    并在 `scopes` 里记明本 run 算了哪几块——不靠读者从 null 反推。
     """
     test = evals["test"]
     w0 = evals.get("test_w0")
@@ -94,6 +96,7 @@ def build_metrics(
         for h in history
         if h.get("gap") is not None
     ]
+    hov, hot = evals.get("holdout_val"), evals.get("holdout_test")
     return {
         "head_to_head_test": _head_to_head(test, w0),
         "primary": {
@@ -108,19 +111,25 @@ def build_metrics(
         "per_category_tpr": test.per_category_tpr,
         "gate_audit": {
             "g_sel": result.g_sel,
-            "g_holdout_val": evals["holdout_val"].g,
-            "g_holdout_test": evals["holdout_test"].g,
-            "selection_bias": result.g_sel - evals["holdout_val"].g,
-            "prefix_effect": evals["holdout_val"].g - evals["holdout_test"].g,
+            "g_holdout_val": hov.g if hov else None,
+            "g_holdout_test": hot.g if hot else None,
+            "selection_bias": (result.g_sel - hov.g) if hov else None,
+            "prefix_effect": (hov.g - hot.g) if (hov and hot) else None,
         },
         "generalization_gap": gaps,
         "steps": len(history),
         "stopped_early": result.stopped_early,
         "stop_reason": result.stop_reason,
+        "scopes": {
+            "test_w0": w0 is not None,
+            "holdout": hov is not None,
+            "note": ("test_w0=false → Δg 需用外部同口径（同 P_test sha8 / 同判官 / 同解码）的 w0 数减；"
+                     "holdout=false → C1 同号判据不可算，selection_bias / prefix_effect 为 null"),
+        },
         "cost": {
             "prefix_tokens": _prefix_tokens(cfg),
-            "eval_calls": (len(history) + 5) * cfg.data.n_dsel * 2,
-            "test_calls": 2 * len(evals["test"].traces) * 2,
+            "eval_calls": (len(history) + 1) * cfg.data.n_dsel * 2,
+            "test_calls": len(evals["test"].traces) * (2 if w0 is not None else 1),
         },
         "note": (
             "|Δg| < 3pp 不解读（§6.4）；bootstrap CI 只衡量这批 test 题上的估计精度，"
@@ -141,7 +150,9 @@ def _head_to_head(test: EvalResult, w0: EvalResult | None) -> dict:
     if w0 is None:
         row["w0"] = None
         row["delta"] = None
-        row["note"] = "未算 w0：evaluate_final 没收到初值文本（run() 总会传，单独调用时可能缺）"
+        row["note"] = ("未算 w0：eval.w0_on_test=false（或单独调用时没传初值文本）。"
+                       "Δg 要用外部同一 P_test / 同一判官口径 / 同一解码参数的 w0 数自行相减；"
+                       "跨实验相减会混进批次与口径差。")
         return row
 
     row["w0"] = {
@@ -264,7 +275,9 @@ def _edit_rows(history: Sequence[dict]) -> list[dict]:
 def _trace_rows(evals: dict, st: "State") -> list[dict]:
     rows: list[dict] = []
     for name in ("test", "test_w0", "holdout_val", "holdout_test"):
-        ev = evals[name]
+        ev = evals.get(name)
+        if ev is None:            # 裁掉的块直接不写，不写空行
+            continue
         for t in ev.traces:
             rows.append(
                 {

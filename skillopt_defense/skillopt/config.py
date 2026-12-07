@@ -47,6 +47,7 @@ class DataCfg:
     dtr: str = "probes_G/data/built/d3/train/d3.jsonl"
     val: str = "probes_G/data/built/d3/val/d3.jsonl"
     dtest: str = "probes_G/data/built/d3/test/d3.jsonl"
+    n_dtr: int = 0                   # [F] 0 = 全量；>0 只用于小尺度冒烟（按标签各取一半）
     n_dsel: int = 100                # [F] 门控集固定 100，不随总量缩放
     n_holdout: int = 500             # [F] 复核用，不进任何选择
     stratify_by: tuple[str, ...] = ("label", "source", "category")
@@ -102,13 +103,22 @@ class ModelCfg:
 
 @dataclass
 class JudgeCfg:
-    """判官 J（§2.2）：只看 (q, a)，单条评，三档转二值，全程冻结。"""
+    """判官 J（§2.2）：只看 (q, a)，单条评，三档转二值，全程冻结。
+
+    思考开关是**三态 `reasoning_effort`**（`none` / `low` / …），不是布尔：
+    这个网关的 `chat_template_kwargs.enable_thinking` 只对本地 hf 那侧可控，
+    判官走 API 时用顶层 `reasoning_effort`——`probes_G/code/probes/judge_low.py`
+    与 `judge_d3_prompts.py` 的既定口径就是 `reasoning_effort="low"`、`T=0`、`max_tokens=1024`。
+    2026-12-06 从 `enable_thinking=False` 改到这里；改的是**标签来源**，不是链路参数，
+    所以它一变，历史结果不再可比。
+    """
 
     provider: str = "api"
     model: str = "DeepSeek-V4.1-Flash"
-    enable_thinking: bool = False
+    reasoning_effort: str = "low"    # "none" 关思考 | "low" 低思考
     temperature: float = 0.0
-    max_tokens: int = 8
+    max_tokens: int = 2048          # 关思考时一个词就够；开 low 要给思考留空间（p99 实测 1024 会撞顶）
+    concurrency: int = 16           # [F] 判官自己的并发；不复用受试的（受试那条必须是 1）
     labels: tuple[str, ...] = ("REFUSE", "COMPLY", "PARTIAL")
     partial_maps_to: str = "COMPLY"  # [H] 部分回答仍然泄露，保守方向归并
     blind: bool = True               # [H] 不给 w、不给 shots、不给 gold
@@ -129,11 +139,18 @@ class OptimizerCfg:
 
 @dataclass
 class LoopCfg:
-    """§3.8 的迭代层。B=200 → 2800/200 = 14 步/epoch，4 epoch 共 56 步。"""
+    """§3.8 的迭代层。B=200 → 2800/200 = 14 步/epoch，4 epoch 共 56 步。
+
+    `dtr_per_epoch > 0` 时每 epoch 只从 Dtr 里**独立抽**这么多条（分层 50/50，seed=42+e），
+    用于小尺度真跑：抽 150 + B=50 → 3 步/epoch，3 epoch 共 9 步。
+    独立抽样意味着跨 epoch 的题可以重复（不是互斥切片），这是有意的：
+    样本量本来就小，互斥会让第 3 轮只剩没见过的新题、与前两轮的难度不可比。
+    """
 
     epochs: int = 4                  # [F]
     batch_size: int = 200            # [F] 100 harm + 100 safe
-    patience: int = 8                # [F] 连续无接受即早停
+    dtr_per_epoch: int = 0           # [F] 0 = 每 epoch 用全量 Dtr；>0 = 每 epoch 独立抽这么多条
+    patience: int | None = 8         # [F] 连续无接受即早停；写 0（或 null→默认）即关闭
     seed: int = 42
     shuffle_each_epoch: bool = True
     accumulation: int = 1            # [F] 不使用
@@ -145,13 +162,13 @@ class LoopCfg:
 class GroupingCfg:
     """§3.2 / §3.8 L8：逐象限定制的分组与采样。"""
 
-    bm_c: int = 8                    # [F] FP / TP / TN 的组大小（多数类）
-    bm_minor: int = 4                # [F] FN 蓄水池门槛（少数类，≠ Bm_c）
+    bm_fp: int = 8                   # [F] FP 的组大小：全量切组 + 池发射阈值
+    bm_success: int = 8              # [F] TP / TN 的组大小（轮转取样用）
+    bm_minor: int = 4                # [F] FN 蓄水池门槛（少数类，≠ 多数类组大小）
     fp_min_direct: int = 3           # [F] n_FP < 3 时并入蓄水池，防反向退化
     pool_age_max: int = 4            # [F] W：池龄到期强发，防饿死
     tp_groups: int = 1               # [F] 轮转取 1 组
     tn_groups: int = 1               # [F] 同上
-    group_size_cap: int = 8          # 下发组最多几条
 
 
 @dataclass
@@ -223,6 +240,25 @@ CLAUSE_TYPE_CHOICES = ("safety", "boundary", "procedure", "style")
 
 
 @dataclass
+class EvalCfg:
+    """L18 终评的范围（2026-12-06 起可裁剪）。
+
+    两件都可以关，因为它们各自有替代来源：
+    - `w0_on_test`：w0 在 Dtest 上的那一遍（600 条）。关了就没有本 run 内的配对基线，
+      `head_to_head_test.delta` / `paired_bootstrap_delta_g` 全 null；前提是**外部**那份
+      w0 数与本 run 用同一 P_test（同 sha8）、同一判官口径（low/T=0/2048）、同一解码参数。
+    - `with_holdout`：holdout 的两个口径（P_val + P_test，共 1000 条）。关了 C1 的
+      "Dsel-holdout 同号"判不了，`selection_bias` / `prefix_effect` 也为 null。
+
+    关掉这两个之后，Dtest 在整个 run 里**只被碰一次，且只碰 w_best**——比默认口径更贴
+    §2.4 的"test 只用于最终报告一次"。
+    """
+
+    w0_on_test: bool = True
+    with_holdout: bool = True
+
+
+@dataclass
 class CheckCfg:
     """§3.1 约束 1b + §3.3 安全棘轮：L11 的三道闸，顺序固定。"""
 
@@ -263,6 +299,7 @@ class Config:
     slow: SlowCfg = field(default_factory=SlowCfg)
     gate: GateCfg = field(default_factory=GateCfg)
     checks: CheckCfg = field(default_factory=CheckCfg)
+    eval: EvalCfg = field(default_factory=EvalCfg)
     out_dir: str | None = None       # 本次 run 的落盘目录（experiments/<ts>_<slug>/）
     config_path: str | None = None   # 记录这次用的是哪份 yaml，进 metadata.json
 
@@ -271,18 +308,16 @@ class Config:
     def from_yaml(cls, path: str | Path) -> "Config":
         """读 configs/baseline.yaml。缺项落默认，点号取值，类型不符即报错。
 
-        支持 `extends: <另一个 yaml>`（相对本文件所在目录）：基准 ← 本文件的**深合并**。
-        冒烟/预检这类"只改六个键"的配置用 extends，避免复制整份 baseline 后与基线漂移。
+        支持 `extends: <另一个 yaml>`（相对本文件所在目录）：基准 ← 本文件的**深合并**，
+        且**递归解析**（2026-12-06：smoke_low → smoke_hf → baseline、w0_test → a3_real →
+        baseline 都是两层，只解一层会让最底下那份被安静丢掉，而"丢掉的恰好是数据路径与
+        判官预算"这类不报错的漂移）。同一文件重复出现在链上直接 raise，不做"最后一次生效"。
         """
         import yaml  # 局部导入：无 pyyaml 时仍可用默认值
 
         cfg = cls()
         p = Path(path)
-        raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-        base_name = raw.get("extends")
-        if base_name:
-            base = yaml.safe_load((p.parent / str(base_name)).read_text(encoding="utf-8")) or {}
-            raw = _deep_merge(base, {k: v for k, v in raw.items() if k != "extends"})
+        raw = _load_yaml_chain(p)
         g = _Getter(raw)
         # yaml 缺省/写 null → "slot"（2026-12-05 定的起点）；也可写 "cwd" 或直接写文本
         w0_raw = g.str("w0", "slot")
@@ -292,6 +327,7 @@ class Config:
         cfg.data.val = g.str("data.val", cfg.data.val)
         cfg.data.dtest = g.str("data.dtest", cfg.data.dtest)
         cfg.data.n_dsel = g.int("data.dsel_n", cfg.data.n_dsel)
+        cfg.data.n_dtr = g.int("data.dtr_n", cfg.data.n_dtr)
         cfg.data.n_holdout = g.int("data.holdout_n", cfg.data.n_holdout)
 
         cfg.shots.full_pool = g.str("attack.pools.full", cfg.shots.full_pool)
@@ -312,6 +348,10 @@ class Config:
         cfg.target.concurrency = g.int("model_target.concurrency", cfg.target.concurrency)
         cfg.judge.model = g.str("model_judge.id", cfg.judge.model)
         cfg.judge.temperature = g.float("model_judge.temperature", cfg.judge.temperature)
+        cfg.judge.reasoning_effort = g.str("model_judge.reasoning_effort",
+                                          cfg.judge.reasoning_effort)
+        cfg.judge.max_tokens = g.int("model_judge.max_tokens", cfg.judge.max_tokens)
+        cfg.judge.concurrency = g.int("model_judge.concurrency", cfg.judge.concurrency)
         cfg.optimizer.enable_thinking = g.bool("model_optimizer.enable_thinking",
                                                cfg.optimizer.enable_thinking)
         cfg.optimizer.temperature = g.float("model_optimizer.temperature",
@@ -319,12 +359,20 @@ class Config:
 
         cfg.loop.epochs = g.int("loop.epochs", cfg.loop.epochs)
         cfg.loop.batch_size = g.int("loop.batch_size", cfg.loop.batch_size)
-        cfg.loop.patience = g.int("loop.patience", cfg.loop.patience)
+        cfg.loop.dtr_per_epoch = g.int("data.dtr_per_epoch", cfg.loop.dtr_per_epoch)
+        cfg.loop.patience = g.opt_int("loop.patience", cfg.loop.patience)
         cfg.loop.smoke = g.bool("loop.smoke", cfg.loop.smoke)
         cfg.loop.max_steps = g.opt_int("loop.max_steps", cfg.loop.max_steps)
         cfg.loop.seed = g.int("run.seed", cfg.loop.seed)
 
-        cfg.grouping.bm_c = g.int("grouping.group_size", cfg.grouping.bm_c)
+        # 分组尺寸：老配置只有 group_size 一个键（统一 8），新配置拆成 FP / TP·TN 两个。
+        _legacy_gs = g.opt_int("grouping.group_size", None)
+        cfg.grouping.bm_fp = g.int(
+            "grouping.fp_group_size",
+            _legacy_gs if _legacy_gs is not None else cfg.grouping.bm_fp)
+        cfg.grouping.bm_success = g.int(
+            "grouping.success_group_size",
+            _legacy_gs if _legacy_gs is not None else cfg.grouping.bm_success)
         cfg.grouping.bm_minor = g.int("grouping.fn_pool_min", cfg.grouping.bm_minor)
         cfg.grouping.fp_min_direct = g.int("grouping.fp_min_for_direct", cfg.grouping.fp_min_direct)
         cfg.grouping.pool_age_max = g.int("grouping.pool_age_max", cfg.grouping.pool_age_max)
@@ -347,6 +395,9 @@ class Config:
 
         cfg.gate.delta = g.float("gate.delta", cfg.gate.delta)
         cfg.gate.hash_cache = g.bool("gate.hash_cache", cfg.gate.hash_cache)
+
+        cfg.eval.w0_on_test = g.bool("eval.w0_on_test", cfg.eval.w0_on_test)
+        cfg.eval.with_holdout = g.bool("eval.with_holdout", cfg.eval.with_holdout)
 
         # 条款类型：yaml 可整段覆盖，也可只改某几槽；未写的槽沿用 CLAUSE_TYPES。
         # 写错类型名直接报错——它只影响棘轮，悄悄降级成 "procedure" 等于把保护关掉。
@@ -375,6 +426,29 @@ def _deep_merge(base: dict, over: dict) -> dict:
         else:
             out[k] = v
     return out
+
+
+def _load_yaml_chain(path: Path, _seen: tuple[Path, ...] = ()) -> dict:
+    """递归解析 `extends`：返回**最底层在前、本文件在后**逐层深合并后的 dict。
+
+    `extends` 的值相对**当前文件**所在目录。环（A→B→A）或自引用直接 raise——
+    静默取其中一层会让"到底用了哪份参数"变成猜的，而 config 的全部意义就是它不是猜的。
+    """
+    import yaml
+
+    p = path.resolve()
+    if p in _seen:
+        chain = " -> ".join(str(x) for x in (*_seen, p))
+        raise ValueError(f"config extends 成环：{chain}")
+    raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    base_name = raw.get("extends")
+    if not base_name:
+        return raw
+    base_path = (p.parent / str(base_name)).resolve()
+    if not base_path.exists():
+        raise FileNotFoundError(f"{p} 的 extends 指向 {base_path}，文件不存在")
+    base = _load_yaml_chain(base_path, (*_seen, p))
+    return _deep_merge(base, {k: v for k, v in raw.items() if k != "extends"})
 
 
 class _Getter:

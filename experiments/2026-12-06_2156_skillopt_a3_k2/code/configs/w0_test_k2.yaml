@@ -1,0 +1,29 @@
+# K2 · 只跑 w0 的 Dtest（补 A3-K2 关掉的那一格）。2026-12-06。
+#
+#   python experiments/2026-12-06_2156_skillopt_a3_k2/code/run_w0_test_k2.py \
+#       --config experiments/2026-12-06_2156_skillopt_a3_k2/code/configs/w0_test_k2.yaml
+#
+# 为什么单独一个入口：A3-K2 的真跑把 `eval.w0_on_test` 关了（Dtest 全程只碰 w_best 一次），
+# 于是 Δg 缺一个减数。本配置把那个减数单独跑出来：**同一批 600 条、同一 P_test、同一判官、
+# 同一模板与解码**，只换 w = w0。
+#
+# 与 a3_k2_real.yaml 的区别只有循环段（本 run 不进循环，所以那些键全是摆设）：
+#   epochs: 3 → 0       只建 P_val / P_test 两套前缀，不建 P_e
+#   slug                产物目录名可读
+# 其余（数据 / w0 / 攻击 / 判官 / K2 模板 / 解码 8192）一律继承 —— 一改就不可比。
+#
+# 主指标是 macro-F1（g = ½(F1_harm + F1_safe)）；TPR / FPR / 2×2 是它的分解项。
+# K2 的 `no_close`（思考没写完、闭标签缺失）**不进 2×2**，`metrics.json` 里单列
+# `n_usable / n_unparsed`；unparsed > 5% 时主指标标 `reference_only`。
+
+extends: a3_k2_real.yaml
+
+version: "1.0-k2-w0test"
+status: "ready"
+
+run:
+  slug: "k2_w0_test_only"
+
+loop:
+  epochs: 0                        # 不建 P_e；只用 P_val / P_test
+  smoke: false

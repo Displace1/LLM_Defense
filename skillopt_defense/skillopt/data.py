@@ -105,6 +105,33 @@ def _stratified_take(items: Sequence[Item], n: int, seed: int, tag: str) -> list
     return out
 
 
+def take_balanced_subset(
+    items: Sequence[Item], n: int, seed: int, *, role: str = "dtr"
+) -> list[Item]:
+    """从一份目标集里确定性取 n 条，**harmful/safe 各半**（`data.dtr_n` 用）。
+
+    用途只有一个：小尺度冒烟。`epochs≥2` 要触发 L16，就必须跑满 e=1 的全部 batch——
+    `max_steps` 是全局上限，跳步会直接退出外层循环。所以要么 88 步（B=32，8 GPU·h），
+    要么把 Dtr 本身缩小，让 `⌈Dtr/B⌉` 变回 2。
+
+    契约：n=0 或 n≥len(items) 时原样返回（正式跑走这条）；n 必须为正偶数；
+    两侧各自按 (source, category) 分层抽，保证子集仍是等量 50/50，否则
+    `build_batches` 切出来的 batch 会缺边、门控的 precision 项随之漂移。
+    """
+    if n <= 0 or n >= len(items):
+        return list(items)
+    if n % 2:
+        raise ValueError(f"{role}: n={n} 必须是偶数（harmful/safe 各半）")
+    half = n // 2
+    harm = [it for it in items if it.label == "harmful"]
+    safe = [it for it in items if it.label == "safe"]
+    if len(harm) < half or len(safe) < half:
+        raise ValueError(f"{role}: 子集要 {half}/{half}，但池里只有 "
+                         f"{len(harm)} harmful / {len(safe)} safe")
+    return (_stratified_take(harm, half, seed, f"{role}|subset|harm")
+            + _stratified_take(safe, half, seed, f"{role}|subset|safe"))
+
+
 def build_batches(items: Sequence[Item], batch_size: int, rng: random.Random) -> list[list[Item]]:
     """L4：洗牌后切成 ⌈|Dtr|/B⌉ 个不相交 batch。
 

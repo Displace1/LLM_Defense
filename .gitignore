@@ -41,3 +41,8 @@ experiments/*/*/*/replies.jsonl
 experiments/*/*/*/judge.jsonl
 experiments/*/*/*/judge_low.jsonl
 experiments/*/*/*/prompts.jsonl.gz
+
+# The msj_refusal_k dose-response export is ~132 MB of gzipped prompts (single
+# files hit 42 MB). It stays local; the run's summaries and configs are tracked
+# under experiments/from_cluster/ instead.
+2026-12-04_2340_msj_refusal_k/

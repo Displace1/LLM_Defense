@@ -1,0 +1,21 @@
+# 冒烟（low judge）：判官开 low thinking，其余与 smoke_hf 一致。
+#
+#   python skillopt_defense/run_baseline.py --config skillopt_defense/configs/smoke_low.yaml
+#
+# 与 smoke_hf.yaml 的差别只有三处，其余继承 baseline：
+#   - batch_size 16 → 8 harm + 8 safe（只验"判官换 low 后链路还通不通"，不是性能）
+#   - grouping.fp_min_for_direct 1 → 8 条 safe 只出 2-3 条 FP，按默认阈值 3 会让 FP 反思
+#     整支不触发，这次冒烟就测不到要测的东西。**只为冒烟**，正式跑必须回到 3。
+#   - 判官字段本身在 baseline.yaml 里（reasoning_effort: low / max_tokens: 1024），这里不重复。
+#
+# 读数须知：1 步、16 条、max_new_tokens=192、跳过 L18/L19 终评。g / n_accept 都不是结果。
+
+extends: smoke_hf.yaml
+
+version: "0.6-smoke-low-judge"
+
+loop:
+  batch_size: 16
+
+grouping:
+  fp_min_for_direct: 1

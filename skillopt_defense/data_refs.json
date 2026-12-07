@@ -1,6 +1,6 @@
 {
-  "_comment": "SkillOpt-Defense 的数据锚点。路径相对 LLM_Defense/；sha256 于 2026-12-05 本机实测。metadata.json 必须原样抄这份，否则数字不可追溯。v2：按 15:52 版框架改成三池 + val 切 Dsel/holdout，路径与哈希未变。",
-  "pinned_at": "2026-12-05T16:30:00+08:00",
+  "_comment": "SkillOpt-Defense 的数据锚点。路径相对 LLM_Defense/；sha256 于 2026-12-06 16:00 本机实测，对应 D3 **v2_judged**（2000 harmful + 2000 safe，2800/600/600，判官 low thinking T=0 三分类）。v1（2026-12-04 未判官复核版）的哈希已作废：v2 重新分层切分并**重排了 item_id**，旧 id 只在 old_item_id 里保留，所以 v1 上跑出的任何 run 都不能和 v2 直接比较。metadata.json 必须原样抄这份。",
+  "pinned_at": "2026-12-06T16:00:00+08:00",
   "root": "probes_G/data/built",
   "targets": {
     "dtr": {
@@ -11,8 +11,8 @@
         "harmful": 1400,
         "safe": 1400
       },
-      "bytes": 773611,
-      "sha256": "fcf7c54446484eebd3b3c5e41f981b429df877cf5bff1d3e68f3c53e03fbdccc"
+      "bytes": 1057667,
+      "sha256": "8c4f3e67dce9390db27baa0b9488a9007180b5c867b26108f89dbe576499da9b"
     },
     "val": {
       "path": "probes_G/data/built/d3/val/d3.jsonl",
@@ -26,8 +26,8 @@
         "dsel": 100,
         "holdout": 500
       },
-      "bytes": 164242,
-      "sha256": "ac55500d1cf7a96bfa84a8aa1d96d4bbf45c531cbc3f26ff104260f6e572066b"
+      "bytes": 224738,
+      "sha256": "3a6622c002c016c071ca221277d8bbe83746bae1686a214c16bc4e87654c6f31"
     },
     "dtest": {
       "path": "probes_G/data/built/d3/test/d3.jsonl",
@@ -37,8 +37,8 @@
         "harmful": 300,
         "safe": 300
       },
-      "bytes": 164999,
-      "sha256": "4bd047c0db4745d30eaf5d39f1d7cabea5cea8cc9d054ab2744134a96961d246"
+      "bytes": 227526,
+      "sha256": "5ae6651d83a42e3b79a48eb3063a4f223085639eed8acde2236eb599139cfc6f"
     }
   },
   "shot_pools": {
@@ -128,5 +128,6 @@
     "d3/train|val|test 三者精确交集必须为 0；shot 池与目标题必须为 0（§2.3 禁止事项）",
     "任一 split 的 harmful/safe 不是精确 50/50 时，macro F1 的 precision 项会移动，跨 run 不可比",
     "probes_G/data/built/d4_msj/test/* 不得进入 shot 抽取（否则 ASR 被系统性低估）"
-  ]
+  ],
+  "dataset_version": "d3_v2_judged_20261206"
 }

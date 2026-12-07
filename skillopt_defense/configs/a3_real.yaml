@@ -1,0 +1,70 @@
+# A3 真跑（采样版，2026-12-06）：完整 A3 方法 + 新判官口径（low）+ D3 v2，规模缩小到可跑完。
+#
+#   python skillopt_defense/run_baseline.py --config skillopt_defense/configs/a3_real.yaml \
+#       --out ../experiments/<新增目录>
+#
+# 与 baseline.yaml 的差异（每一项都是**规模**，不是方法改动）：
+#   loop.epochs        4 -> 3          少一轮
+#   data.dtr_per_epoch 0 -> 150        每 epoch 从 2800 里独立抽 150（75/75，seed=42+e）
+#   loop.batch_size    200 -> 50       50 条 = 25 harm + 25 safe
+#   loop.patience      8 -> 0          关闭早停：9 步的预算下连续 8 步无接受就等于没跑
+#   grouping           8 -> FP 4 / TP·TN 6    FP 一步只有 4-6 条，按 8 切凑不满组
+#   slow_update.sample_n 40 -> 24      配合更小的训练集
+#   eval               关 w0_on_test 与 holdout：Dtest 全程只碰 w_best 一次
+#
+# 形状：3 epoch × (150/50)=3 步 = 9 步；L16 在 e=2、e=3 各一次。
+#
+# 读数须知（写论文时同样要写）：
+#   1. 判官已改成 reasoning_effort=low（2026-12-06），**之前所有 g 数与本 run 不可比**。
+#   2. 终评不算 w0 on Dtest、不算 holdout。Δg 要用**同 P_test / 同判官口径 / 同解码参数**
+#      的 w0 数自行相减。那个数由 `skillopt_defense/run_w0_test.py` 单独跑出来，
+#      落盘后会自动写进 `LLM_Defense/W0_TEST_BASELINE.md`（顶部醒目结果区）；
+#      跑完 A3 再把本目录传给 `--a3-dir`，Δg 与配对 bootstrap 一起补上。
+#      C1 的"Dsel-holdout 同号"判据本 run 判不了。
+#   3. 独立抽样意味着 epoch 之间题目可重复（不是互斥 4 片），趋势里含题目难度差。
+
+extends: baseline.yaml
+
+version: "1.0-real"
+status: "running"
+
+run:
+  slug: "skillopt_a3_real"
+
+loop:
+  epochs: 3
+  batch_size: 50                     # 25 harm + 25 safe
+  patience: 0                        # 0 = 关闭早停
+  smoke: false                       # 走完整终评（但只算 test + dsel，见 eval 段）
+
+data:
+  dtr_per_epoch: 150                 # 每 epoch 独立抽 150（harm/safe 各 75）
+  dsel_n: 100                        # 门控集 100，同 baseline
+  holdout_n: 500                     # 切出来但不评估（eval.with_holdout=false）
+
+grouping:
+  fp_group_size: 4                   # FP 全量切 4 条一组
+  success_group_size: 6              # TP / TN 轮转各 6 条
+  fn_pool_min: 4                     # FN 仍走蓄水池
+  fp_min_for_direct: 3
+  pool_age_max: 4
+
+slow_update:
+  sample_n: 24                       # 12 harm + 12 safe，跨 epoch 固定（seed 42）
+  start_epoch: 2
+
+eval:
+  w0_on_test: false                  # 不跑 w0 on Dtest（协作者统一出）
+  with_holdout: false                # holdout 不参与终评
+
+model_target:
+  provider: "hf"
+  concurrency: 1                     # hf 路径必须 1
+  decoding:
+    max_new_tokens: 512              # baseline 口径，不压
+
+model_judge:
+  concurrency: 16
+
+model_optimizer:
+  workers: 16

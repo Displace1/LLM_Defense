@@ -1,0 +1,4 @@
+config=skillopt_defense/configs/a3_real.yaml
+steps=9
+stopped_early=False stop_reason=epochs_done
+w_best: g=0.8115 tpr=0.8433 fpr=0.2200 f1_harm=0.8174 f1_safe=0.8055

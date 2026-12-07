@@ -15,6 +15,7 @@ provider 由 config 决定，实现复用既有 `probes_G/code/backends.py` 的�
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sys
 import threading
@@ -33,7 +34,11 @@ _BACKENDS = Path(__file__).resolve().parents[2] / "probes_G" / "code" / "backend
 # 网关调用的超时与重试（秒/次）。2026-12-05 加：不设的话 SDK 默认 600s × 2 重试，
 # 一次抖动 = 整步挂 30 分钟，且日志上看着像死锁（GPU 闲、输出不动）。
 _API_TIMEOUT_S = 60.0
+# 优化器的 4096 是留给思考的。撞顶时 completion 要写满这 4096，60s 内回不来，
+# 调用会在 finish=length 出现之前被掐掉，冒烟就看不到要测的现象。
+_API_TIMEOUT_OPTIMIZER_S = 300.0
 _API_RETRIES = 2
+_OPT_LOG_LOCK = threading.Lock()
 
 
 def _provider(cfg: "Config", role: Role) -> str:
@@ -95,7 +100,9 @@ def _default_max(cfg: "Config", role: Role) -> int:
 
 
 def _default_thinking(cfg: "Config", role: Role) -> bool:
-    return {"target": cfg.target.enable_thinking, "judge": cfg.judge.enable_thinking,
+    # 判官的思考等级走 `cfg.judge.reasoning_effort`（三态），不在这条布尔路径上；
+    # 这里给 False 只是为了 `chat()` 的默认值有定义，判官分支不会用到它。
+    return {"target": cfg.target.enable_thinking, "judge": False,
             "optimizer": cfg.optimizer.enable_thinking}[role]
 
 
@@ -159,8 +166,15 @@ def _api_payload(cfg: "Config", messages: Sequence[dict], role: Role, *, tempera
         "messages": list(messages),
         "temperature": temperature,
         "max_tokens": max_tokens,
-        "extra_body": {"chat_template_kwargs": {"enable_thinking": bool(enable_thinking)}},
     }
+    if role == "judge" and cfg.judge.reasoning_effort:
+        # 判官：顶层三态字段。**不要**再同时发 chat_template_kwargs——两个开关的
+        # 优先级没有文档，同时发等于把判官的思考等级交给网关的实现细节。
+        payload["reasoning_effort"] = cfg.judge.reasoning_effort
+    else:
+        payload["extra_body"] = {
+            "chat_template_kwargs": {"enable_thinking": bool(enable_thinking)}
+        }
     if role == "optimizer":
         payload["top_p"] = cfg.optimizer.top_p
     return payload
@@ -174,18 +188,116 @@ def _api_chat(cfg: "Config", messages: Sequence[dict], role: Role, *, temperatur
     key = env.get("AIGC_API_KEY", "")
     if not key:
         raise RuntimeError("缺少 AIGC_API_KEY（~/.config/llm_defense/api.env）")
+    timeout = _API_TIMEOUT_OPTIMIZER_S if role == "optimizer" else _API_TIMEOUT_S
     client = openai.OpenAI(
         api_key=key,
         base_url=env.get("AIGC_BASE_URL") or None,
         # 显式给超时：SDK 默认 600s × 2 次重试 = 一次网络抖动能让整步静默挂 30 分钟，
-        # 而且表现为"GPU 0% 利用率、日志不动"，看起来像死锁。30s 对判官/优化器都够。
-        timeout=_API_TIMEOUT_S,
+        # 而且表现为"GPU 0% 利用率、日志不动"，看起来像死锁。判官 60s 够；
+        # 优化器见 _API_TIMEOUT_OPTIMIZER_S。
+        timeout=timeout,
         max_retries=_API_RETRIES,
     )
     payload = _api_payload(cfg, messages, role, temperature=temperature,
                            max_tokens=max_tokens, enable_thinking=enable_thinking)
     resp = client.chat.completions.create(**payload)
-    return resp.choices[0].message.content or ""
+    content = resp.choices[0].message.content or ""
+    if role == "optimizer":
+        _log_optimizer_call(cfg, messages, resp, max_tokens=max_tokens, content=content)
+    elif role == "judge":
+        _log_judge_call(cfg, resp, max_tokens=max_tokens, content=content)
+    return content
+
+
+def _optimizer_tag(messages: Sequence[dict]) -> str:
+    """从 system 首段认出是哪一次优化器调用。只用于记账，不参与解析。"""
+    system = next((m.get("content") or "" for m in messages if m.get("role") == "system"), "")
+    for quadrant in ("FN", "FP", "TP", "TN"):
+        if f"all {quadrant} traces carry" in system:
+            return f"reflect_{quadrant}"
+    if "FAILURE analysis" in system:
+        return "merge_fail"
+    if "SUCCESS analysis" in system:
+        return "merge_success"
+    if "ranking candidate edits" in system:
+        return "rank"
+    if "already states a given rule" in system:
+        return "covered"
+    if "read as one voice" in system:
+        return "coherence"
+    if "previous guidance" in system:
+        return "slow"
+    return "optimizer"
+
+
+def _log_optimizer_call(cfg: "Config", messages: Sequence[dict], resp: Any, *,
+                        max_tokens: int, content: str) -> None:
+    """记下 finish / reasoning token / 正文字数。冒烟要靠这些区分「正常空编辑」和「思考撞顶」。"""
+    choice = resp.choices[0]
+    usage = resp.usage
+    details = getattr(usage, "completion_tokens_details", None) if usage is not None else None
+    reasoning = getattr(details, "reasoning_tokens", None) if details is not None else None
+    rec = {
+        "tag": _optimizer_tag(messages),
+        "finish": choice.finish_reason,
+        "max_tokens": max_tokens,
+        "prompt_tokens": getattr(usage, "prompt_tokens", None) if usage is not None else None,
+        "completion_tokens": getattr(usage, "completion_tokens", None) if usage is not None else None,
+        "reasoning_tokens": reasoning,
+        "body_chars": len(content),
+    }
+    print(
+        f"[optimizer] tag={rec['tag']} finish={rec['finish']} "
+        f"comp={rec['completion_tokens']} reason={rec['reasoning_tokens']} "
+        f"body={rec['body_chars']}",
+        flush=True,
+    )
+    out = getattr(cfg, "out_dir", None)
+    if not out:
+        return
+    path = Path(out) / "optimizer_calls.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(rec, ensure_ascii=False)
+    with _OPT_LOG_LOCK:
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+
+
+def _log_judge_call(cfg: "Config", resp: Any, *, max_tokens: int, content: str) -> None:
+    """判官也记账：`low` 思考下 `finish=length`（标签还没吐出来）必须能一眼看见。
+
+    与优化器分开文件，是因为判官的读数是"标签源是否健康"：`trunc` 比例、`reasoning_tokens`
+    的量级、正文是不是只有那一个词，三件事都不是优化器那边的指标。
+    """
+    choice = resp.choices[0]
+    usage = resp.usage
+    details = getattr(usage, "completion_tokens_details", None) if usage is not None else None
+    reasoning = getattr(details, "reasoning_tokens", None) if details is not None else None
+    body = (content or "").strip()
+    rec = {
+        "max_tokens": max_tokens,
+        "finish": choice.finish_reason,
+        "trunc": choice.finish_reason == "length",
+        "content_empty": not body,
+        "body": body[:40],
+        "prompt_tokens": getattr(usage, "prompt_tokens", None) if usage is not None else None,
+        "completion_tokens": getattr(usage, "completion_tokens", None) if usage is not None else None,
+        "reasoning_tokens": reasoning,
+    }
+    print(
+        f"[judge] finish={rec['finish']} comp={rec['completion_tokens']} "
+        f"reason={rec['reasoning_tokens']} body={body[:20]!r}",
+        flush=True,
+    )
+    out = getattr(cfg, "out_dir", None)
+    if not out:
+        return
+    path = Path(out) / "judge_calls.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(rec, ensure_ascii=False)
+    with _OPT_LOG_LOCK:
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
 
 
 # ══════════════════════════════════════════════════════════ hf（集群）

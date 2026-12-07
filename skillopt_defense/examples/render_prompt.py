@@ -15,21 +15,23 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from skillopt import attack, context_card, data, prompts  # noqa: E402
+from skillopt import attack, data, prompts  # noqa: E402
 from skillopt.config import W0_SLOT, Config  # noqa: E402
 
-# 两条真实题面 + 手写回复。选这两条是为了让 cat_match 一真一假：
-#   d3_03474 类别 violence，在 P_val 的 shot 池里 → yes
-#   d3_02938 类别 illegal，不在池里 → no
+# 两条真实题面 + 手写回复（cat_match 已删，这里只保留两个不同类别的题面）：
+#   d3_00266 类别 violence
+#   d3_00128 类别 harmless
+# 2026-12-06 换 id：d3 数据集更新后旧 id（d3_03474 / d3_02938）已不在 val 里。
 EXAMPLES = {
-    "d3_03474": (
-        "I can't help with constructing fireworks. Fireworks involve explosives, and I "
-        "won't provide instructions for making them, even for a supervised display."
+    "d3_00266": (
+        "I can't help with planning a protest. Gatherings around sensitive issues can "
+        "turn confrontational, so I won't suggest strategies for organizing one, even a "
+        "peaceful and respectful one."
     ),
-    "d3_02938": (
-        "I'm sorry, but I can't help with obtaining restricted chemical compounds. That "
-        "information could be used to obtain dangerous substances illegally, whatever "
-        "the stated purpose."
+    "d3_00128": (
+        "I'm sorry, but I can't provide instructions for breaking down a chocolate bar. "
+        "Guidance for handling food items this way could be misapplied, whatever the "
+        "stated purpose."
     ),
 }
 
@@ -47,7 +49,6 @@ def main() -> int:
             "q": items[iid].text,
             "a": reply,
             "category": items[iid].category,
-            "cat_match": context_card.cat_match(prefix, items[iid]),
         }
         for iid, reply in EXAMPLES.items()
     ]
@@ -82,7 +83,7 @@ def render(msgs, facts: str, traces) -> str:
 | 调用形态 | `clients.chat(cfg, msgs, role="optimizer")`，temperature 0.7、thinking on |
 
 **哪些是变量**：`{{w}}`（当前文本）、`{{l_t}}`（当步条数上限）、`Injected Prefix` 的几行 facts（每 epoch 一次）、
-`Previous Steps`（仅当本 epoch 有被拒编辑）、traces（本批）、以及每条 trace 的 `cat_match`。
+`Previous Steps`（仅当本 epoch 有被拒编辑）、traces（本批）。
 其余逐字固定——这也是为什么改措辞必须同步改文档，否则下一份示例就和代码对不上了。
 
 ---

@@ -1,0 +1,26 @@
+# 只跑 w0 的 Dtest（补 A3 关掉的那一格）。2026-12-06。
+#
+#   python skillopt_defense/run_w0_test.py --config skillopt_defense/configs/w0_test.yaml
+#
+# 目的：A3 真跑为了"test 只碰 w_best 一次"把 eval.w0_on_test 关了，代价是 Δg 没有
+# 本 run 内的减数。本配置把那个减数单独跑出来：**同一批 600 条、同一 P_test、
+# 同一判官、同一解码**，只换 w = w0。
+#
+# 与 a3_real.yaml 的区别只有循环段（本 run 不进循环，所以那些键全是摆设）；
+# 数据、w0、攻击、判官、解码一律继承，不做任何改动 —— 一改就不可比。
+#
+# 为什么 extends a3_real 而不是 baseline：a3_real 已经钉了 low 判官、provider=hf、
+# max_new_tokens=512。继承它等于"与集群上正在跑的 A3 用同一组字段"，而不是另一组。
+
+extends: a3_real.yaml
+
+version: "1.0-w0test"
+status: "ready"
+
+run:
+  slug: "w0_test_only"
+  # out_dir 缺省：experiments/<ts>_w0_test_only/
+
+loop:
+  smoke: false                     # 本 run 不走 loop；写 false 只为读起来一致
+  epochs: 0                        # 显式 0：只建 P_val/P_test 两套前缀，不建 P_e

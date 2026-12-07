@@ -1,0 +1,43 @@
+# 冒烟 A3（两轮，测 L16 慢更新）：小尺度跑完整 A3 代码路径，跳过终评。
+#
+#   python skillopt_defense/run_baseline.py --config skillopt_defense/configs/smoke_a3_2ep.yaml
+#
+# 目的**只有一个**：可执行性。两轮 + 少量题，把 e=2 的边界（L16 慢更新）踩到，
+# 顺带验证新版判官（reasoning_effort=low）在真实链路上不崩。**不产任何指标**。
+#
+# 为什么必须缩 Dtr：`max_steps` 是**全局**步数上限，跳步会直接退出外层循环，
+# 所以"跑两轮" = 跑满 e=1 的全部 batch 再进 e=2。B=32 时 2800 条 = 88 步/轮，
+# 8 GPU·h；把 Dtr 缩到 32 条、B=16 就回到 2 步/轮、共 4 步。
+#
+# 读数须知：Dsel=20 时 g 的标准误约 0.11，δ=0.02 的门控在这规模上全在噪声里；
+# g / n_accept / 任何 Δg 都不是结果。真数字必须用 baseline.yaml 跑满 56 步。
+
+extends: baseline.yaml
+
+version: "0.7-smoke-a3-2ep"
+
+loop:
+  smoke: true                        # 跳过 L18/L19 终评（本轮不做终评）
+  epochs: 2                          # e=2 才触发 L16 慢更新
+  batch_size: 16                     # 8 harm + 8 safe
+  patience: 8
+
+data:
+  dtr_n: 32                          # 3.2 → 2 步/轮（共 4 步）
+  dsel_n: 20
+  holdout_n: 20                      # 冒烟不评 holdout，只为满足 val 的切分断言
+
+slow_update:
+  sample_n: 8                        # 默认 40 > Dtr 32，会取不满；冒烟压到 4 对
+
+grouping:
+  fp_min_for_direct: 1               # 16 条里 FP 常 <3，按默认阈值 FP 反思整支不触发
+
+model_target:
+  provider: "hf"                     # 受试 = 本地 Qwen3.5-4B
+  concurrency: 1                     # hf 路径必须 1
+  decoding:
+    max_new_tokens: 192
+
+model_judge:
+  concurrency: 16                    # 判官并发独立于受试（不复用那条必须为 1 的）

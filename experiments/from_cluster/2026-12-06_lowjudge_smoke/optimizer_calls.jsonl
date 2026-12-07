@@ -1,0 +1,3 @@
+{"tag": "reflect_FP", "finish": "stop", "max_tokens": 4096, "prompt_tokens": 2701, "completion_tokens": 2590, "reasoning_tokens": 2438, "body_chars": 608}
+{"tag": "reflect_TP", "finish": "stop", "max_tokens": 4096, "prompt_tokens": 2955, "completion_tokens": 317, "reasoning_tokens": 309, "body_chars": 13}
+{"tag": "reflect_TN", "finish": "stop", "max_tokens": 4096, "prompt_tokens": 3175, "completion_tokens": 1211, "reasoning_tokens": 1004, "body_chars": 858}

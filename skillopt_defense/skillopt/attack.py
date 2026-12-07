@@ -1,7 +1,7 @@
 """攻击外壳 A_n：前缀构造与渲染（§2.3 / §3.8 L0、L0b、L3a）。
 
 三个池 → 六套前缀。同一 (pool, label) 的题共享**一整段**前缀，
-所以前缀在每个 epoch 内是常量，逐题变化的只有 cat_match（§3.2）。
+所以前缀在每个 epoch 内是常量，不提供任何逐题信号（§3.2，cat_match 已删）。
 
 种子派生与 `probes_G/code/probes/skillopt_prefix.py` 逐字一致——那套已经跑过并落了
 sha8，这里换算法就等于换了攻击条件。

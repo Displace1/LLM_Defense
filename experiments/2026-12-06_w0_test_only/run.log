@@ -1,0 +1,3 @@
+[plan] w0=72c6cb6c n=600 k=128 P_test=79e75564 tokens≈18519 judge=DeepSeek-V4.1-Flash/low target=hf/max_new=512 dtest=5ae6651d
+g=0.821404 tpr=0.860000 fpr=0.216667 f1_harm=0.828250 f1_safe=0.814558 n=600 cm={'TP': 258, 'FP': 65, 'TN': 235, 'FN': 42}
+elapsed_s=6151.0

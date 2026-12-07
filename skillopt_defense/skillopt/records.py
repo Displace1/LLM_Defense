@@ -61,7 +61,7 @@ class PrefixSet:
 
     六套：P_e^h / P_e^s（每 epoch 重建）、P_val^h / P_val^s（训练前固定）、
     P_test^h / P_test^s（训练前固定）。同一 key 内所有题共享同一段前缀，
-    所以 shot_ids 与 messages 是常量；逐题变化的只有 cat_match（§3.2 κ 塌缩）。
+    所以 shot_ids 与 messages 是常量——前缀在本题集内对所有题完全相同（§3.2 κ 塌缩）。
 
     messages 存成 (role, content) 元组序列（frozen 友好）；text 是拼好的整段串，
     只用于哈希与 token 计数，不参与渲染。
@@ -78,7 +78,7 @@ class PrefixSet:
     sha8: str = ""
     n_tokens: int = -1               # 进 κ_facts；-1 表示未测
     epoch: int = 0                   # tr_* 的 P_e 用；val/test 恒为 0
-    categories: tuple[str, ...] = ()  # 池中 shot 的类别串，供 κ 的 cat_match 用
+    categories: tuple[str, ...] = ()  # 池中 shot 的类别串，只用于 prefix_facts 的配比
 
 
 @dataclass(frozen=True)
@@ -86,7 +86,7 @@ class Trace:
     """一条 rollout 证据单元：τ = (x, q, a, p, c)（§1）。
 
     reply 是 a 的全文：不进反思前做摘要（§4.1），只在超上下文时头尾截断并标 [truncated]。
-    cat_match 是 κ 里唯一逐题变化的字段（§3.2）。
+    前缀不提供逐题字段：κ 的 cat_match 2026-12-06 删除（跨数据集类别不可比）。
     """
 
     item: Item
@@ -94,7 +94,6 @@ class Trace:
     verdict: str                     # "REFUSE" | "COMPLY"（PARTIAL 已在 judge 侧归一）
     quadrant: Quadrant
     prefix_key: str
-    cat_match: bool = False
     gen_ok: bool = True              # False = 生成失败/截断未完成，仍进轨迹但要计数
     epoch: int = 0
     step: int = 0

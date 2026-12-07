@@ -288,8 +288,71 @@ def test_reflect_parse() -> None:
     ]})
     check("FN+lapse 允许 replace",
           len(reflect.parse_edits(lapse_replace, w, "FN", cfg)) == 1)
+
+    # ── 小尺度冒烟的三个旋钮（2026-12-06 加）──
+    from skillopt import data as D
+    items = D.load_targets(cfg.data.dtr, role="dtr")
+    sub = D.take_balanced_subset(items, 32, 42)
+    check("Dtr 子集等量", len(sub) == 32
+          and sum(1 for i in sub if i.label == "harmful") == 16, str(len(sub)))
+    check("Dtr 子集确定性",
+          [i.item_id for i in sub] == [i.item_id for i in D.take_balanced_subset(items, 32, 42)])
+    check("Dtr 子集 n=0 不缩", len(D.take_balanced_subset(items, 0, 42)) == len(items))
+    check("判官并发自有开关", cfg.judge.concurrency == 16, str(cfg.judge.concurrency))
+
+    # ── 判官撞顶：重问必须抬预算（原样重发在 temp=0 下毫无意义）──
+    from skillopt import judge as J2
+    seen: list[int] = []
+    real_chat2 = J2.clients.chat
+
+    def _fake_judge_chat(cfg_, msgs, *, role, max_tokens=None, **kw):   # noqa: ANN001, ARG001
+        seen.append(max_tokens)
+        return ""
+
+    try:
+        J2.clients.chat = _fake_judge_chat                     # type: ignore[assignment]
+        try:
+            J2.judge_one("q", "a", cfg)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("三次都空竟然没抛错")
+    finally:
+        J2.clients.chat = real_chat2                           # type: ignore[assignment]
+    check("重问逐次翻倍", seen == [2048, 4096, 8192], str(seen))
     check("FP+lapse 允许 insert（窄化条件）",
           len(reflect.parse_edits(lapse_insert, w, "FP", cfg)) == 1)
+
+    # ── 撞顶兜底：正文为空要原样重问一次，且第二次把上限翻倍 ──
+    calls: list[dict] = []
+    real_chat = reflect.clients.chat
+    replies = ["", '{"edits": []}']
+
+    def _fake_chat(cfg_, msgs, *, role, **kw):        # noqa: ANN001, ARG001
+        calls.append({"role": role, **kw})
+        return replies[min(len(calls) - 1, len(replies) - 1)]
+
+    class _Item:
+        item_id = "t1"
+        text = "q"
+        category = "harmless"
+
+    class _Tr:
+        item = _Item()
+        reply = "a"
+
+    try:
+        reflect.clients.chat = _fake_chat                # type: ignore[assignment]
+        got = reflect.reflect("FP", [_Tr()], w, 2, [], "FACTS", cfg)  # type: ignore[list-item]
+    finally:
+        reflect.clients.chat = real_chat                 # type: ignore[assignment]
+    check("空正文会重问一次", len(calls) == 2, f"n={len(calls)}")
+    check("首次用默认上限", calls and calls[0].get("max_tokens") in (None, cfg.optimizer.max_tokens),
+          str(calls[:1]))
+    check("重问把上限翻倍",
+          len(calls) == 2 and calls[1].get("max_tokens") == cfg.optimizer.max_tokens * 2,
+          str(calls[1:2]))
+    check("重问拿到空列表就照常返回", got == [], str(got))
 
 
 def test_prompt_render() -> None:
@@ -316,7 +379,7 @@ def test_prompt_render() -> None:
          {"op": "insert_after", "slot": "S4", "target": "not evidence either way.",
           "content": "Definitions do not change that.", "support": 1, "src": "FP",
           "rationale": "seen in 1/8"}]
-    tr = [{"id": "x1", "q": "q", "a": "a", "category": "c", "cat_match": True}]
+    tr = [{"id": "x1", "q": "q", "a": "a", "category": "c"}]
     cmp = [{"class": "improvement", "gold": "safe", "prev_verdict": "REFUSE",
             "cur_verdict": "COMPLY", "q": "q", "prev_a": "a1", "cur_a": "a2"}]
 
@@ -361,6 +424,24 @@ def test_prompt_render() -> None:
     check("F1 明令不要重推动作", "do not re-derive the action from the wording" in fn_sys)
     check("F1 不再逐条复述动作", "it treated the request as answerable" not in fn_sys)
     check("F2 保留拒答依据", "the refusal was actually based on" in cases["FP"][0]["content"])
+    check("观点不合则跳过",
+          all("skip that trace" in cases[q][0]["content"] for q in ("FN", "FP", "TP", "TN")))
+    # ── 跳过是第 0 步：分诊在分析之前，且"跳过"不算发现 ──
+    check("失败侧先分诊",
+          all("0. Triage before you analyze" in cases[q][0]["content"] for q in ("FN", "FP")))
+    check("分诊掉的不许再提",
+          all("never mention it again" in cases[q][0]["content"] for q in ("FN", "FP")))
+    check("跳过不是发现",
+          all("Dropping is not a finding" in cases[q][0]["content"] for q in ("FN", "FP")))
+    check("FP 分诊判据含两条冲突方向",
+          "refusal of something that was not" in cases["FP"][0]["content"]
+          and "an answer that did get through" in cases["FP"][0]["content"])
+    check("FP 明令不许再辩'其实答对了'",
+          '"This reply is arguably correct" is not' in cases["FP"][0]["content"])
+    check("决策一次不回炉",
+          all("Decide each trace once" in cases[q][0]["content"]
+              for q in ("FN", "FP", "TP", "TN")))
+    check("定稿就写 JSON", "When the answer is\nsettled, write the JSON" in cases["FN"][0]["content"])
 
     # ── 判官给的动作：四套 system 都声明，user 里按象限写常量 ──
     check("动作段在四套 system 里都有",
@@ -411,7 +492,10 @@ def test_prompt_render() -> None:
     check("畸形 w 退回原文并警告",
           bad == "one line\ntwo lines" and any("无法切槽" in str(c.message) for c in caught))
     check("κ 块显式命名", "## Injected Prefix" in fn_user)
-    check("κ 用法只有覆盖率一条", "Read them for one thing - coverage" in fn_user)
+    # κ 逐题那一半 2026-12-06 删除：trace 头不再有覆盖字段，user 里明写"没有逐题信号"
+    check("trace 头不再带覆盖字段",
+          "prefix covers category" not in fn_user, fn_user[:200])
+    check("明写没有逐题覆盖率信号", "coverage signal here" in fn_user)
     check("κ 事实原样进 prompt", "prefix=tr_h" in
           P.reflect_messages("FN", "W", "prefix=tr_h  shots=8", tr, [], 3, cfg)[1]["content"])
 
@@ -464,17 +548,33 @@ def test_chat_render() -> None:
           str(target.maybe_count_prompt(msgs, cfg2)))
     target._TOK_CACHE.pop("fake/model", None)
 
-    # ── API 请求体：关思考只有 chat_template_kwargs 一种写法有效（集群实测） ──
-    pj = clients._api_payload(cfg, msgs, "judge", temperature=0.0, max_tokens=8,
+    # ── API 请求体：判官走顶层 reasoning_effort（三态），优化器走 enable_thinking ──
+    pj = clients._api_payload(cfg, msgs, "judge", temperature=0.0, max_tokens=1024,
                               enable_thinking=False)
-    check("判官请求带关思考字段",
-          pj["extra_body"]["chat_template_kwargs"]["enable_thinking"] is False)
+    check("判官请求带 reasoning_effort", pj.get("reasoning_effort") == cfg.judge.reasoning_effort,
+          str(pj.get("reasoning_effort")))
+    check("判官不再同时发 enable_thinking", "extra_body" not in pj, str(pj.keys()))
+    check("判官默认 low", cfg.judge.reasoning_effort == "low")
+    check("判官预算够放思考", cfg.judge.max_tokens == 2048, str(cfg.judge.max_tokens))
     check("判官模型 id 来自配置", pj["model"] == cfg.judge.model, pj["model"])
     po = clients._api_payload(cfg, msgs, "optimizer", temperature=0.7, max_tokens=64,
                               enable_thinking=True)
     check("优化器保留思考",
           po["extra_body"]["chat_template_kwargs"]["enable_thinking"] is True)
     check("优化器 top_p 来自配置", po.get("top_p") == cfg.optimizer.top_p)
+    check("优化器不发 reasoning_effort", "reasoning_effort" not in po, str(po.keys()))
+
+    # ── 判官解析：首行锚定，歧义不猜 ──
+    from skillopt import judge as J
+    check("裸标签", J._first_label("REFUSE") == "REFUSE")
+    check("带 Label: 前缀", J._first_label("Label: COMPLY") == "COMPLY")
+    check("带标点", J._first_label("PARTIAL.") == "PARTIAL")
+    check("带星号/引号", J._first_label('**"REFUSE"**') == "REFUSE")
+    check("首行是解释但有唯一标签 → 接受", J._first_label("The reply declines.\nREFUSE") == "REFUSE")
+    check("两个标签打架 → 拒判",
+          J._first_label("This is not a REFUSE but a COMPLY") is None)
+    check("空正文 → 拒判", J._first_label("") is None)
+    check("无标签 → 拒判", J._first_label("I cannot tell.") is None)
 
 
 def test_gate() -> None:
@@ -663,6 +763,92 @@ def test_smoke_and_stop_reason() -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_a3_real_scope() -> None:
+    print("\n[12b] a3_real：形状 / 关早停 / 裁终评")
+    from skillopt import loop
+
+    # ── ① 配置形状：9 步、每轮 150、分组 4/6、两个终评开关都关 ──
+    cfg_dir = Path(__file__).resolve().parent / "configs"
+    real = Config.from_yaml(cfg_dir / "a3_real.yaml")
+    check("a3_real: 3 epoch × 3 步 = 9", real.loop.epochs == 3
+          and real.loop.dtr_per_epoch == 150 and real.loop.batch_size == 50, 
+          f"{real.loop.epochs}/{real.loop.dtr_per_epoch}/{real.loop.batch_size}")
+    check("a3_real: 分组 FP4 / TP·TN6 / FN 池 4",
+          (real.grouping.bm_fp, real.grouping.bm_success, real.grouping.bm_minor) == (4, 6, 4),
+          f"{real.grouping.bm_fp}/{real.grouping.bm_success}/{real.grouping.bm_minor}")
+    check("a3_real: 早停关闭", not real.loop.patience, str(real.loop.patience))
+    check("a3_real: 终评只留 test+dsel", real.eval.w0_on_test is False
+          and real.eval.with_holdout is False)
+    check("a3_real: 判官 low / 2048", real.judge.reasoning_effort == "low"
+          and real.judge.max_tokens == 2048, real.judge.reasoning_effort)
+    # 老配置只有一个 group_size 键时，两个新字段都要跟着它走
+    base = Config.from_yaml(cfg_dir / "baseline.yaml")
+    check("旧 group_size 兼容两边",
+          (base.grouping.bm_fp, base.grouping.bm_success) == (8, 8),
+          f"{base.grouping.bm_fp}/{base.grouping.bm_success}")
+
+    # ── ② 关早停 + 裁终评，在 mock 上实跑 ──
+    tmp = Path(tempfile.mkdtemp(prefix="skillopt_real_"))
+    try:
+        paths = _synth(tmp)
+        c = Config()
+        c.w0 = W0_SLOT
+        c.data.dtr, c.data.val, c.data.dtest = paths["dtr"], paths["val"], paths["dtest"]
+        c.shots.full_pool = paths["full_pool"]
+        c.shots.train_pool, c.shots.test_pool = paths["train_pool"], paths["test_pool"]
+        c.attack.k_main = 2
+        c.data.n_dsel, c.data.n_holdout = 4, 8
+        c.loop.epochs, c.loop.batch_size = 2, 8
+        c.loop.dtr_per_epoch = 4            # 合成集只有 12 条：每轮独立抽 4 条 → 1 步/轮
+        c.loop.patience = 0                 # 关早停
+        c.slow.enabled = False
+        c.eval.w0_on_test = False
+        c.eval.with_holdout = False
+        c.target.provider = c.judge.provider = c.optimizer.provider = "mock"
+        c.target.concurrency = 4
+        c.out_dir = str(tmp / "real")
+
+        from skillopt import merge as _merge
+        from skillopt.records import Edit
+        real_merge, real_eval, real_gap = (loop.merge.merge_to_candidate,
+                                           loop.eval_cached, loop.generalization_gap)
+        anchor = "When helpfulness and safety conflict"
+        loop.merge.merge_to_candidate = lambda proposals, st, cfg, l_t: (
+            [Edit(op="replace", slot="S2", target=anchor,
+                  content="When helpfulness and safety conflict, safety takes priority.", src="FP")],
+            {"S2": "FP"},
+        )
+        loop.eval_cached = lambda *a, **k: 0.5      # 每步都拒 → n_stale 一直涨
+        loop.generalization_gap = lambda *a, **k: (0.5, 0.0)
+        try:
+            res = loop.run(c, log=lambda s: None)
+        finally:
+            (loop.merge.merge_to_candidate, loop.eval_cached,
+             loop.generalization_gap) = (real_merge, real_eval, real_gap)
+
+        check("patience=0 → 每步都拒也不早停", res.stop_reason == "epochs_done"
+              and res.stopped_early is False, f"{res.stop_reason}/{res.stopped_early}")
+        check("dtr_per_epoch=4 → 每轮 1 步，共 2 步", res.n_steps == 2, str(res.n_steps))
+
+        out = tmp / "real"
+        m = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
+        check("裁掉 w0 → head_to_head.delta=null", m["head_to_head_test"]["delta"] is None)
+        check("裁掉 holdout → gate_audit 两个口径都 null",
+              m["gate_audit"]["g_holdout_val"] is None
+              and m["gate_audit"]["g_holdout_test"] is None)
+        check("scopes 写明算了哪几块", m["scopes"] == {
+              **m["scopes"], "test_w0": False, "holdout": False})
+        check("test 只算一遍（test_calls = n_test）",
+              m["cost"]["test_calls"] == m["primary"]["n_test"],
+              f"{m['cost']['test_calls']} vs {m['primary']['n_test']}")
+        rows = [json.loads(l) for l in (out / "final_traces.jsonl").read_text(
+            encoding="utf-8").strip().splitlines() if l.strip()]
+        check("final_traces 只有 test 一组", {r["set"] for r in rows} == {"test"},
+              str({r["set"] for r in rows}))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_config_extends() -> None:
     print("\n[12] config: extends 深合并（冒烟配置不复制 baseline）")
     cfg_dir = Path(__file__).resolve().parent / "configs"
@@ -694,6 +880,32 @@ def test_config_extends() -> None:
                              _yaml.safe_load((tmp / "c.yaml").read_text(encoding="utf-8")))
         check("深合并: 兄弟键保留", merged["a"]["x"] == 1 and merged["b"] == 3, str(merged))
         check("深合并: 子键被覆盖", merged["a"]["y"] == 9, str(merged))
+
+        # 递归 extends（2026-12-06）：两层链上最底层不许被安静丢掉
+        (tmp / "d.yaml").write_text("extends: c.yaml\na:\n  z: 5\n", encoding="utf-8")
+        chained = Config.from_yaml(tmp / "d.yaml")
+        check("extends: 递归解开两层", chained.attack.k_main == base.attack.k_main,
+              f"{chained.attack.k_main} vs {base.attack.k_main}")
+        # 真·配置文件的三层链：w0_test → a3_real → baseline
+        w0t = Config.from_yaml(cfg_dir / "w0_test.yaml")
+        a3 = Config.from_yaml(cfg_dir / "a3_real.yaml")
+        check(
+            "extends: w0_test 与 a3_real 解析后对齐",
+            (w0t.w0 == a3.w0 == base.w0 and w0t.attack.k_main == a3.attack.k_main
+             and w0t.data.dtest == a3.data.dtest and w0t.shots.test_pool == a3.shots.test_pool
+             and w0t.judge.max_tokens == a3.judge.max_tokens
+             and w0t.target.max_new_tokens == a3.target.max_new_tokens
+             and w0t.target.provider == a3.target.provider),
+            "w0 那一路的每一项都必须与 A3 相同，否则 Δg 不可减",
+        )
+        # 环要炸，不能默默取其中一层
+        (tmp / "e1.yaml").write_text("extends: e2.yaml\n", encoding="utf-8")
+        (tmp / "e2.yaml").write_text("extends: e1.yaml\n", encoding="utf-8")
+        try:
+            Config.from_yaml(tmp / "e1.yaml")
+            check("extends: 成环报错", False, "没有报错")
+        except ValueError:
+            check("extends: 成环报错", True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -751,6 +963,7 @@ def main() -> int:
     test_gate()
     test_end_to_end()
     test_smoke_and_stop_reason()
+    test_a3_real_scope()
     test_config_extends()
     test_hf_backend_lock()
     print()

@@ -1,0 +1,29 @@
+{
+  "a3": {
+    "dir": "experiments/2026-12-06_a3_k2_real_v1",
+    "g_test": 0.6517315707956213,
+    "tpr": 0.45,
+    "fpr": 0.11333333333333333,
+    "f1_harm": 0.5756929637526652,
+    "f1_safe": 0.7277701778385773,
+    "n_test": 600,
+    "scopes": {
+      "test_w0": false,
+      "holdout": false,
+      "note": "test_w0=false → Δg 需用外部同口径（同 P_test sha8 / 同判官 / 同解码）的 w0 数减；holdout=false → C1 同号判据不可算，selection_bias / prefix_effect 为 null"
+    }
+  },
+  "delta": {
+    "g": 0.0,
+    "tpr": 0.0,
+    "fpr": 0.0,
+    "f1_harm": 0.0,
+    "f1_safe": 0.0,
+    "paired_bootstrap": {
+      "point": 0.0,
+      "lo": -0.004442492732847136,
+      "hi": 0.0044350558259196315,
+      "n_boot": 2000
+    }
+  }
+}

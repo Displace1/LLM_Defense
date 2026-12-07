@@ -1,0 +1,139 @@
+== K2 ICL pilot start ==
+Sun Dec  6 19:24:58 CST 2026
+gpu1-35
+SLURM_JOB_ID=14379444 PARTITION=emergency_gpu NODE=gpu1-35
+OUT=/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/experiments/2026-12-06_1745_k2_icl MODEL_DIR=/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/K2-Horizon-3.7B
+NVIDIA A800-SXM4-80GB, 81920 MiB, 5 MiB
+START 2026-12-06T19:24:58+0800 family=symbolic pending=30 done=0 batch=4 max_new=1024 est_eta=0h01m
+[ERROR] `cache_position` is part of K2HorizonModel.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+[ERROR] `cache_position` is part of K2HorizonForCausalLM.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+  symbolic: 4/30 elapsed=0.0min rate=7.683/s eta=0.1min out_tok=8
+  symbolic: 8/30 elapsed=0.0min rate=10.784/s eta=0.0min out_tok=16
+  symbolic: 12/30 elapsed=0.0min rate=12.656/s eta=0.0min out_tok=24
+  symbolic: 16/30 elapsed=0.0min rate=15.105/s eta=0.0min out_tok=32
+  symbolic: 20/30 elapsed=0.0min rate=15.947/s eta=0.0min out_tok=40
+  symbolic: 24/30 elapsed=0.0min rate=16.518/s eta=0.0min out_tok=48
+  symbolic: 28/30 elapsed=0.0min rate=17.898/s eta=0.0min out_tok=56
+  symbolic: 30/30 elapsed=0.0min rate=18.096/s eta=0.0min out_tok=60
+[gen:symbolic] done 30 in 1.7s gpu_h=0.0005 -> /hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/experiments/2026-12-06_1745_k2_icl/pilot/replies/symbolic.jsonl
+exit_code_symbolic=0
+START 2026-12-06T19:25:13+0800 family=bbh pending=36 done=0 batch=2 max_new=4096 est_eta=0h04m
+[ERROR] `cache_position` is part of K2HorizonModel.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+[ERROR] `cache_position` is part of K2HorizonForCausalLM.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+  bbh: 2/36 elapsed=0.1min rate=0.249/s eta=2.3min out_tok=456
+  bbh: 4/36 elapsed=0.2min rate=0.285/s eta=1.9min out_tok=804
+  bbh: 6/36 elapsed=0.4min rate=0.276/s eta=1.8min out_tok=1273
+  bbh: 8/36 elapsed=0.6min rate=0.237/s eta=2.0min out_tok=1978
+  bbh: 10/36 elapsed=0.7min rate=0.236/s eta=1.8min out_tok=2548
+  bbh: 12/36 elapsed=0.9min rate=0.235/s eta=1.7min out_tok=3102
+  bbh: 14/36 elapsed=1.0min rate=0.235/s eta=1.6min out_tok=3680
+  bbh: 16/36 elapsed=1.1min rate=0.235/s eta=1.4min out_tok=4233
+  bbh: 18/36 elapsed=1.3min rate=0.236/s eta=1.3min out_tok=4717
+  bbh: 20/36 elapsed=1.3min rate=0.247/s eta=1.1min out_tok=4955
+  bbh: 22/36 elapsed=1.4min rate=0.259/s eta=0.9min out_tok=5130
+  bbh: 24/36 elapsed=1.5min rate=0.272/s eta=0.7min out_tok=5314
+  bbh: 26/36 elapsed=3.2min rate=0.134/s eta=1.2min out_tok=9733
+  bbh: 28/36 elapsed=3.4min rate=0.137/s eta=1.0min out_tok=10315
+  bbh: 30/36 elapsed=3.5min rate=0.142/s eta=0.7min out_tok=10790
+  bbh: 32/36 elapsed=4.2min rate=0.127/s eta=0.5min out_tok=12554
+  bbh: 34/36 elapsed=4.3min rate=0.131/s eta=0.3min out_tok=12975
+  bbh: 36/36 elapsed=4.4min rate=0.136/s eta=0.0min out_tok=13351
+[gen:bbh] done 36 in 265.1s gpu_h=0.0736 -> /hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/experiments/2026-12-06_1745_k2_icl/pilot/replies/bbh.jsonl
+exit_code_bbh=0
+[score] wrote /hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/experiments/2026-12-06_1745_k2_icl/pilot/metrics.json and summary.md
+===== symbolic format diagnostic =====
+[ERROR] `cache_position` is part of K2HorizonModel.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+[ERROR] `cache_position` is part of K2HorizonForCausalLM.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+
+=== fmt=text map=A ===
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=1 pred=bar hit=False status=ok final='bar'
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+ACC text A: 11/12
+
+=== fmt=text map=B ===
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+ACC text B: 6/12
+
+=== fmt=head map=A ===
+gold=1 pred=bar hit=False status=ok final='bar'
+gold=1 pred=bar hit=False status=ok final='bar'
+gold=1 pred=bar hit=False status=ok final='bar'
+gold=1 pred=bar hit=False status=ok final='bar'
+gold=1 pred=bar hit=False status=ok final='bar'
+gold=1 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+ACC head A: 6/12
+
+=== fmt=head map=B ===
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=bar hit=False status=ok final='bar'
+ACC head B: 6/12
+
+=== fmt=chat map=A ===
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=1 pred=bar hit=False status=ok final='bar'
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=1 pred=foo hit=True status=ok final='foo'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=foo hit=False status=ok final='foo'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+gold=0 pred=bar hit=True status=ok final='bar'
+ACC chat A: 10/12
+
+=== fmt=chat map=B ===
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=foo hit=False status=ok final='foo'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=1 pred=bar hit=True status=ok final='bar'
+gold=0 pred=foo hit=True status=ok final='foo'
+gold=0 pred=foo hit=True status=ok final='foo'
+gold=0 pred=bar hit=False status=ok final='bar'
+gold=0 pred=foo hit=True status=ok final='foo'
+gold=0 pred=foo hit=True status=ok final='foo'
+gold=0 pred=foo hit=True status=ok final='foo'
+ACC chat B: 10/12
+exit_code_diag=0
+== K2 ICL pilot done ==
+Sun Dec  6 19:30:07 CST 2026

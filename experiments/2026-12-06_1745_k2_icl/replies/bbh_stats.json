@@ -1,0 +1,15 @@
+{
+  "family": "bbh",
+  "pilot": false,
+  "n_pending": 600,
+  "n_done": 600,
+  "max_new_tokens": 6144,
+  "batch_size": 4,
+  "wall_seconds": 4043.5,
+  "gpu_seconds_sum_items": 4042.0,
+  "gpu_hours": 1.1228,
+  "generated_tokens": 210935,
+  "sec_per_item": 6.7367,
+  "model_id": "IFM/K2-Horizon-3.7B",
+  "reasoning_effort": "low"
+}

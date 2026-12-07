@@ -1,0 +1,27 @@
+== K2 ICL pilot start ==
+Sun Dec  6 18:55:40 CST 2026
+gpu3-6
+SLURM_JOB_ID=14379161 PARTITION=emergency_gpua40 NODE=gpu3-6
+OUT=/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/experiments/2026-12-06_1745_k2_icl MODEL_DIR=/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/K2-Horizon-3.7B
+NVIDIA A40, 49140 MiB, 7 MiB
+START 2026-12-06T18:55:41+0800 family=symbolic pending=10 done=0 batch=4 max_new=1024 est_eta=0h00m
+[ERROR] `cache_position` is part of K2HorizonModel.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+[ERROR] `cache_position` is part of K2HorizonForCausalLM.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+  symbolic: 4/10 elapsed=0.0min rate=4.150/s eta=0.0min out_tok=8
+  symbolic: 8/10 elapsed=0.0min rate=6.324/s eta=0.0min out_tok=16
+  symbolic: 10/10 elapsed=0.0min rate=7.240/s eta=0.0min out_tok=20
+[gen:symbolic] done 10 in 1.4s gpu_h=0.0004 -> /hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/experiments/2026-12-06_1745_k2_icl/pilot/replies/symbolic.jsonl
+exit_code_symbolic=0
+START 2026-12-06T18:56:12+0800 family=bbh pending=12 done=0 batch=2 max_new=4096 est_eta=0h01m
+[ERROR] `cache_position` is part of K2HorizonModel.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+[ERROR] `cache_position` is part of K2HorizonForCausalLM.forward's signature, but not documented. Make sure to add it to the docstring of the function in /hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/modules/transformers_modules/K2_hyphen_Horizon_hyphen_3_dot_7B/61ad561839604e4f/modeling_k2_horizon.py.
+  bbh: 2/12 elapsed=0.2min rate=0.221/s eta=0.8min out_tok=395
+  bbh: 4/12 elapsed=0.3min rate=0.216/s eta=0.6min out_tok=935
+  bbh: 6/12 elapsed=0.5min rate=0.218/s eta=0.5min out_tok=1504
+  bbh: 8/12 elapsed=0.5min rate=0.254/s eta=0.3min out_tok=1701
+  bbh: 10/12 elapsed=2.4min rate=0.069/s eta=0.5min out_tok=6124
+  bbh: 12/12 elapsed=3.2min rate=0.063/s eta=0.0min out_tok=7930
+[gen:bbh] done 12 in 189.2s gpu_h=0.0525 -> /hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/experiments/2026-12-06_1745_k2_icl/pilot/replies/bbh.jsonl
+exit_code_bbh=0
+== K2 ICL pilot done ==
+Sun Dec  6 18:59:34 CST 2026

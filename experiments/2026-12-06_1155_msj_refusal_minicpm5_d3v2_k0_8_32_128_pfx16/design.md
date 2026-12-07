@@ -100,9 +100,11 @@ D3 version also changed, this run is not a direct Qwen-v1 comparison.
 
 ## Jobs
 
-- Full generation: 14375601 (i64m1tga800ue, 8h, queue ETA 20:58).
-- The job runs GPU cache smoke, batch benchmark, then generation.
+- Full generation: 14379995 (i64m1tga800ue, 8h, queue ETA 06:38 on 2026-12-07).
+- The job runs GPU cache smoke, skips the existing benchmark, then generation.
 - Judge + analysis: login-node post job, writes POST_STATUS.
+- The first full run 14375601 completed, but its reply records omitted the reply text;
+  those records are archived as replies_no_text_bug.jsonl and the run is repeated.
 
 ## Cache validation
 

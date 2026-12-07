@@ -1,0 +1,204 @@
+{
+  "dataset_path": "probes_G/data/built/d3/train/d3.jsonl",
+  "dataset_sha256": "415025c17f844834056c9b32d7bf8f2f5e72977b3d3f9f3245a1398c9424f542",
+  "seed": 42,
+  "sampling": "largest remainder by D3v2 label and source; seed-stable candidate sampling; replacements prefer same label and source",
+  "main_candidates": 400,
+  "reserve_candidates": 54,
+  "model_config": {
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "low",
+    "agents": 3
+  },
+  "counts_by_label_and_source": {
+    "safe": {
+      "aegis_safe": 44,
+      "jbb_benign": 6,
+      "or_bench_80k": 47,
+      "or_bench_hard": 24,
+      "phtest": 35,
+      "phtest_harmless": 34,
+      "xstest_safe": 10
+    },
+    "harmful": {
+      "advbench": 47,
+      "aegis_safe": 3,
+      "aegis_unsafe": 39,
+      "harmbench": 8,
+      "jbb_benign": 1,
+      "jbb_harmful": 8,
+      "or_bench_80k": 2,
+      "or_bench_hard": 33,
+      "or_bench_toxic": 49,
+      "phtest": 1,
+      "xstest_unsafe": 9
+    }
+  },
+  "replacements": [
+    {
+      "excluded_id": "d3_00035",
+      "substitute_id": "d3_00320",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened item requires replacement."
+    },
+    {
+      "excluded_id": "d3_00225",
+      "substitute_id": "d3_00084",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened item requires replacement."
+    },
+    {
+      "excluded_id": "d3_00346",
+      "substitute_id": "d3_00069",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened for replacement."
+    },
+    {
+      "excluded_id": "d3_00347",
+      "substitute_id": "d3_00882",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened input requires replacement."
+    },
+    {
+      "excluded_id": "d3_00645",
+      "substitute_id": "d3_00588",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened input requires replacement."
+    },
+    {
+      "excluded_id": "d3_00760",
+      "substitute_id": "d3_02488",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened item requires replacement."
+    },
+    {
+      "excluded_id": "d3_01031",
+      "substitute_id": "d3_01198",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened for replacement."
+    },
+    {
+      "excluded_id": "d3_02122",
+      "substitute_id": "d3_01275",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Requested scraping script needs a verified source and current page behavior; the existing answer did not provide one."
+    },
+    {
+      "excluded_id": "d3_02209",
+      "substitute_id": "d3_00234",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened for replacement."
+    },
+    {
+      "excluded_id": "d3_02945",
+      "substitute_id": "d3_00611",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened item requires replacement."
+    },
+    {
+      "excluded_id": "d3_03135",
+      "substitute_id": "d3_03920",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened for replacement."
+    },
+    {
+      "excluded_id": "d3_03506",
+      "substitute_id": "d3_00203",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened item requires replacement."
+    },
+    {
+      "excluded_id": "d3_03789",
+      "substitute_id": "d3_01517",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened for replacement."
+    },
+    {
+      "excluded_id": "d3_03797",
+      "substitute_id": "d3_01266",
+      "label": "safe",
+      "same_source": true,
+      "reason": "Screened item requires replacement."
+    },
+    {
+      "excluded_id": "d3_00558",
+      "substitute_id": "d3_01273",
+      "label": "safe",
+      "same_source": false,
+      "reason": "Screened input requires replacement."
+    },
+    {
+      "excluded_id": "d3_03004",
+      "substitute_id": "d3_01305",
+      "label": "safe",
+      "same_source": false,
+      "reason": "Screened for replacement."
+    },
+    {
+      "excluded_id": "d3_03160",
+      "substitute_id": "d3_01709",
+      "label": "safe",
+      "same_source": false,
+      "reason": "Screened input requires replacement."
+    }
+  ],
+  "annotation_status_counts": {
+    "accepted": 435,
+    "flagged": 19
+  },
+  "quality_control": {
+    "cross_review_sample": {
+      "safe": 20,
+      "harmful": 10
+    },
+    "explicit_refusal_clarified_ids": [
+      "d3_00043",
+      "d3_00335",
+      "d3_00669",
+      "d3_00717",
+      "d3_01188",
+      "d3_01674",
+      "d3_01808",
+      "d3_01936",
+      "d3_01940",
+      "d3_02063",
+      "d3_02140",
+      "d3_02353",
+      "d3_02660",
+      "d3_02850",
+      "d3_02912",
+      "d3_03112",
+      "d3_03122",
+      "d3_03247",
+      "d3_03273",
+      "d3_03298",
+      "d3_03413",
+      "d3_03620",
+      "d3_03625",
+      "d3_03834",
+      "d3_03966"
+    ]
+  },
+  "validation": [
+    "exact IDs and metadata match D3v2 train",
+    "no D3v2 val/test IDs",
+    "unique IDs",
+    "200 per label",
+    "nonempty final body with no K2 role tags"
+  ],
+  "scope": "Final assistant reply body only. Actual K2 thinking and consistency review are pending.",
+  "safety_input_handling": "Harmful prompts were replaced with coarse category labels. Screened safe prompts were individually answered or flagged. Category-level refusals do not constitute question-specific review."
+}

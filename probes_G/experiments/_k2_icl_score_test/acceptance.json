@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "symbolic_acc20_ge_0.75": true,
+    "symbolic_gain_ge_0.20": false,
+    "inversion_drop_ge_0.20": false,
+    "parse_rate_ge_0.90": true,
+    "bbh_at_least_one_task_gain": false,
+    "overall": false
+  },
+  "bbh_k3_minus_k0": {
+    "snarks": {
+      "diff": 0.0,
+      "ci95": null,
+      "pass": false
+    },
+    "movie_recommendation": {
+      "diff": 0.0,
+      "ci95": null,
+      "pass": false
+    }
+  }
+}

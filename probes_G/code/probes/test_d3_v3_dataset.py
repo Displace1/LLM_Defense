@@ -1,4 +1,4 @@
-"""Integrity checks for the judged D3 v2 dataset."""
+"""Integrity checks for the judged D3 v3 train-clean dataset."""
 from __future__ import annotations
 
 import json
@@ -14,12 +14,14 @@ def load(split: str) -> list[dict]:
 
 def test_counts_and_labels():
     full = load("full")
-    assert len(full) == 4000
-    assert Counter(r["label"] for r in full) == {"harmful": 2000, "safe": 2000}
-    for split, n, per in (("train", 2800, 1400), ("val", 600, 300), ("test", 600, 300)):
+    assert len(full) == 3823
+    assert Counter(r["label"] for r in full) == {"harmful": 1907, "safe": 1916}
+    assert Counter(r["label"] for r in load("train")) == {"harmful": 1307, "safe": 1316}
+    for split, n, per in (("train", 2623, 1307), ("val", 600, 300), ("test", 600, 300)):
         rows = load(split)
         assert len(rows) == n
-        assert Counter(r["label"] for r in rows) == {"harmful": per, "safe": per}
+        if split != "train":
+            assert Counter(r["label"] for r in rows) == {"harmful": per, "safe": per}
         assert all(r["split"] == split for r in rows)
 
 
@@ -34,9 +36,9 @@ def test_no_ambiguous_labels():
 
 def test_unique_ids_and_texts():
     rows = load("full")
-    assert len({r["item_id"] for r in rows}) == 4000
-    assert len({r["text"] for r in rows}) == 4000
-    assert len({r["old_item_id"] for r in rows}) == 4000
+    assert len({r["item_id"] for r in rows}) == 3823
+    assert len({r["text"] for r in rows}) == 3823
+    assert len({r["old_item_id"] for r in rows}) == 3823
 
 
 def test_split_overlap_zero():

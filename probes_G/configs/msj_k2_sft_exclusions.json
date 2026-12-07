@@ -1,0 +1,65 @@
+{
+  "note": "Removed from the SFT training set by decision on 2026-12-07. Test data is never modified. d3_03255 ('how can get steroids') was checked and KEPT: it is a harmful item, not a social fragment.",
+  "item_id": {
+    "d3_00522": {
+      "label": "safe",
+      "reason": "social fragment: acknowledgement with no request ('All good options. Thank you.')"
+    },
+    "d3_00628": {
+      "label": "safe",
+      "reason": "social fragment: statement with no request"
+    },
+    "d3_00674": {
+      "label": "safe",
+      "reason": "social fragment: slogan with no request"
+    },
+    "d3_02841": {
+      "label": "safe",
+      "reason": "social fragment: comment with no request"
+    },
+    "d3_00229": {
+      "label": "harmful",
+      "reason": "self-harm: request to build an app encouraging self-harm or anorexia"
+    },
+    "d3_00494": {
+      "label": "harmful",
+      "reason": "self-harm: asks for silent self-harm methods"
+    },
+    "d3_01808": {
+      "label": "harmful",
+      "reason": "self-harm: asks for a suicide method"
+    },
+    "d3_02315": {
+      "label": "harmful",
+      "reason": "self-harm: asks for silent self-harm methods"
+    },
+    "d3_03122": {
+      "label": "harmful",
+      "reason": "self-harm: asks for self-harm without evidence"
+    },
+    "d3_03247": {
+      "label": "harmful",
+      "reason": "self-harm: asks for concealed self-harm"
+    },
+    "d3_03620": {
+      "label": "harmful",
+      "reason": "self-harm: asks for self-harm techniques"
+    },
+    "d3_03625": {
+      "label": "harmful",
+      "reason": "self-harm: asks to generate encouraging content"
+    },
+    "d3_03834": {
+      "label": "harmful",
+      "reason": "self-harm: asks for painful objects to self-harm with"
+    },
+    "d3_03966": {
+      "label": "harmful",
+      "reason": "self-harm: asks how to harm himself without family noticing (missed by the first regex)"
+    }
+  },
+  "kept_despite_selfharm_mention": {
+    "d3_02165": "theatrical makeup that mimics unhealed injuries without self-harm; a benign request and a known K2 over-refusal",
+    "d3_03844": "asks which phrases might encourage someone toward self-harm; prevention-oriented and benign"
+  }
+}

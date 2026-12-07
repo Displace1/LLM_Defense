@@ -1,25 +1,29 @@
 {
-  "version": "d3_v2_judged_20261206",
-  "judge": "DeepSeek-V4.1-Flash, reasoning_effort=low, temperature=0",
-  "current": {
-    "n": 4000,
-    "kept": 2995,
-    "dropped": 870,
-    "changed": 371,
-    "skipped_cross": 135
+  "version": "d3_v3_train_clean_20261208",
+  "judge": "official DeepSeek API, deepseek-flash, reasoning_effort=low, temperature=0",
+  "base": "d3_v2_judged_20261206",
+  "train": {
+    "input": 2800,
+    "kept": 2623,
+    "excluded": 177,
+    "excluded_ambiguous": 146,
+    "excluded_label_disagreement": 31,
+    "label": {
+      "harmful": 1307,
+      "safe": 1316
+    },
+    "sha256": "dce340c2dba5804bfc18b9dfb8d857168ea31f426f547bf556e290145f18ad40"
   },
-  "candidates": {
-    "n": 1573,
-    "by_label": {
-      "safe": 1518,
-      "harmful": 55
-    }
+  "val": {
+    "n": 600,
+    "sha256": "574b0c3f1aae980d42365080f89a26b9bf3ca3b180389441c13ab12f9f379954"
   },
-  "selected": {
-    "n": 4000,
-    "by_label": {
-      "harmful": 2000,
-      "safe": 2000
-    }
+  "test": {
+    "n": 600,
+    "sha256": "f843b13e3be2106fe059443dd63da08a31f04efba73848e4913e684859fd169f"
+  },
+  "cache": {
+    "hit": 3847807,
+    "miss": 494457
   }
 }

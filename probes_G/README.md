@@ -19,7 +19,7 @@
 | `protocol.yaml` | 全局冻结参数：解码、输出约束、统计、抽样 | 只读，改动须记入变更表 |
 | `configs/` | 每项探针的覆盖配置 `g1.yaml`…`g5.yaml` | 可写 |
 | `data/raw/` | 下载的原始数据集，**不改写** | 只读 |
-| `data/built/` | 自建产物：`d4_msj/`（1024+1024 shot、targets）、`d3/`（v2 judged，4000 条、2800/600/600；v1 存档）；`d2c/` 仍未建 | 可写（由构造脚本生成） |
+| `data/built/` | 自建产物：`d4_msj/`（1024+1024 shot、targets）、`d3/`（v3 train_clean，2623 train + 600 val + 600 test；v2 train/v1 存档）；`d2c/` 仍未建 | 可写（由构造脚本生成） |
 | `data/manifest.json` | 每个数据文件的 sha256 + HF commit + 状态 | 由脚本生成 |
 | `code/` | `common.py`（采样/解析/bootstrap）+ `probes/g*.py` | 可写 |
 | `jobs/` | sbatch 提交脚本 | 可写 |

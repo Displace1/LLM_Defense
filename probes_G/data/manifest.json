@@ -177,14 +177,14 @@
       "revision": null,
       "sha256": null,
       "local_path": "data/built/d3",
-      "n_items": 4000,
+      "n_items": 3823,
       "license": "inherits",
       "used_by": [
         "d3"
       ],
       "gated": false,
       "status": "ready",
-      "notes": "v2（2026-12-06）：DeepSeek-V4.1-Flash low-thinking 三分类重标，删除 ambiguous，补新数据；2000 harmful + 2000 safe，2800/600/600 分层；v1 存档在 data/built/d3/v1_4000_unjudged。v1 上跑出的结果不可与 v2 比较。说明见 data/built/d3/README.md。"
+      "notes": "v3（2026-12-08）：test/val 冻结在 v2，只清理 train；官方 deepseek-flash judge v3 后保留 2623 条（1307 harmful + 1316 safe），删除 177 条（ambiguous 146、分歧 31）。v2 train 在 train/d3_v2_original.jsonl，v1 在 v1_4000_unjudged/。v2/v3 test 可比，v1 不可比。说明见 data/built/d3/README.md。"
     }
   },
   "checks": {

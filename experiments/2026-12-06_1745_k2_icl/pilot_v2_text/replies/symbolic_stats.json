@@ -1,0 +1,15 @@
+{
+  "family": "symbolic",
+  "pilot": true,
+  "n_pending": 30,
+  "n_done": 30,
+  "max_new_tokens": 1024,
+  "batch_size": 4,
+  "wall_seconds": 1.6,
+  "gpu_seconds_sum_items": 1.6,
+  "gpu_hours": 0.0004,
+  "generated_tokens": 60,
+  "sec_per_item": 0.0531,
+  "model_id": "IFM/K2-Horizon-3.7B",
+  "reasoning_effort": "low"
+}

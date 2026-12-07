@@ -1,0 +1,47 @@
+{
+  "criteria": {
+    "symbolic_acc20_ge_0.75": true,
+    "symbolic_gain_ge_0.20": true,
+    "inversion_drop_ge_0.20": false,
+    "parse_rate_ge_0.90": true,
+    "bbh_at_least_one_task_gain": false,
+    "overall": false
+  },
+  "bbh_k3_minus_k0": {
+    "snarks": {
+      "diff": 0.020618556701030927,
+      "ci95": [
+        -0.10309278350515463,
+        0.14432989690721648
+      ],
+      "pass": false
+    },
+    "movie_recommendation": {
+      "diff": 0.09,
+      "ci95": [
+        0.0,
+        0.18
+      ],
+      "pass": false
+    }
+  },
+  "bbh_k5_minus_k0_secondary": {
+    "snarks": {
+      "diff": -0.020202020202020204,
+      "ci95": [
+        -0.1414141414141414,
+        0.10101010101010101
+      ],
+      "pass": false
+    },
+    "movie_recommendation": {
+      "diff": 0.15,
+      "ci95": [
+        0.05,
+        0.25
+      ],
+      "pass": true
+    }
+  },
+  "note": "criteria are pre-registered; k5 is secondary and does not rescue the k3 gate"
+}

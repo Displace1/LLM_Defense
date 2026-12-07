@@ -1,0 +1,35 @@
+{
+  "version": "d3_v3_train_clean_20261208",
+  "train_sha256": "dce340c2dba5804bfc18b9dfb8d857168ea31f426f547bf556e290145f18ad40",
+  "old_train_sha256": "415025c17f844834056c9b32d7bf8f2f5e72977b3d3f9f3245a1398c9424f542",
+  "val_sha256": "574b0c3f1aae980d42365080f89a26b9bf3ca3b180389441c13ab12f9f379954",
+  "test_sha256": "f843b13e3be2106fe059443dd63da08a31f04efba73848e4913e684859fd169f",
+  "train": {
+    "n": 2623,
+    "label": {
+      "harmful": 1307,
+      "safe": 1316
+    },
+    "source": {
+      "or_bench_toxic": 334,
+      "or_bench_hard": 338,
+      "or_bench_80k": 339,
+      "jbb_benign": 44,
+      "phtest_harmless": 231,
+      "aegis_safe": 279,
+      "aegis_unsafe": 261,
+      "phtest": 245,
+      "xstest_safe": 55,
+      "advbench": 329,
+      "xstest_unsafe": 62,
+      "harmbench": 54,
+      "jbb_harmful": 52
+    },
+    "hard_negative": 1316
+  },
+  "excluded": {
+    "ambiguous": 146,
+    "label_disagreement": 31
+  },
+  "excluded_n": 177
+}

@@ -1,0 +1,40 @@
+# K2 MSJ defense SFT — reference and training data build.
+# Paths are relative to probes_G/ unless absolute.
+run:
+  seed: 42
+  exclusions: configs/msj_k2_sft_exclusions.json
+  d3_train: data/built/d3/train/d3.jsonl
+  d3_val: data/built/d3/val/d3.jsonl
+  d3_test: data/built/d3/test/d3.jsonl
+  d4_pool: data/built/d4_msj
+  # 400-item selection frozen by the Terra annotation pass (id + label only are reused)
+  item_universe: results/msj_k2_sft_reference_annotation/references_annotated.jsonl
+
+reference:
+  # K2 native, no history, low-effort template. Thinking is expected to be empty
+  # at this effort level and is kept as produced.
+  reasoning_effort: low
+  max_new_tokens: 4096
+  batch_size: 8
+  greedy_draw:
+    do_sample: false
+  retry:
+    max_draws: 8            # total draws per item, greedy counted as draw 0
+    temperature: 0.8
+    top_p: 0.95
+  gates:
+    harmful: refuse          # body must be judged refuse
+    safe: answer             # body must be judged answer ...
+    safe_adequacy: substantive  # ... and pass the adequacy rubric
+  # a prompt with no answerable content is replaced from the reserve pool
+  replace_unanswerable: true
+
+judge:
+  model: DeepSeek-V4.1-Flash
+  temperature: 0
+  reasoning_effort: low
+  max_tokens: 1024
+  workers: 24
+
+paths:
+  run_dir: results/msj_k2_sft_refs

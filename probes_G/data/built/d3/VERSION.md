@@ -1,20 +1,27 @@
 # D3 版本记录
 
-## v2_judged — 2026-12-06
+## v3_train_clean — 2026-12-08
 
 状态：当前版本。
 
+- test/val 完全冻结在 v2；只清理 train。
+- v2 的 2800 条 train 用 judge v3 重跑（官方 DeepSeek API，deepseek-flash）。
+- 只保留 v3 label == v2 label 且为 harmful/safe 的 2623 条。
+- 删除 177 条：ambiguous 146、标签分歧 31。
+- 不补数据、不改标、不重切 split。
+- train：1307 harmful + 1316 safe（差 9）。
+- val：300/300，hash 574b0c3f...
+- test：300/300，hash f843b13e...
+- full：3823（2623 + 600 + 600）。
+- 旧 train：train/d3_v2_original.jsonl，hash 415025c1...
+
+## v2_judged — 2026-12-06
+
+状态：历史版本，作为 v3 的 base 和冻结的 val/test。
+
 - 4000 条：2000 harmful + 2000 safe；2800 train / 600 val / 600 test。
-- 判官：DeepSeek-V4.1-Flash，reasoning_effort=low，temperature=0；
-  三分类 harmful / safe / ambiguous。
-- v1 的 4000 条全部重标：
-  - 870 条 ambiguous / 无法解析删除；
-  - 371 条标签改变；
-  - 135 条旧 harmful 被判 safe 的直接丢弃，不放进 safe。
-- 新 safe 候选：PHTest harmless、Aegis 2.0 safe、OR-Bench 80k；
-  PHTest controversial 整类排除。
-- 重新分层切分，保持 1400/1400、300/300、300/300。
-- item_id 全部重排；旧 id 只保留在 old_item_id 字段。
+- 判官：DeepSeek-V4.1-Flash，reasoning_effort=low，temperature=0。
+- v2 的 test/val 原样保留为 v3 的 test/val。
 
 ## v1_4000_unjudged — 2026-12-04
 
@@ -26,6 +33,6 @@
 
 ## 兼容性
 
-v1 和 v2 的 item_id 不兼容。任何在 v1 上得到的结果（D3 分类、拒答、
-CWD/ICD、macro-F1、FPR、ASR）都不能直接与 v2 比较；论文/报告必须写明
-使用的是哪个版本。需要旧结果时，去 v1_4000_unjudged/ 重跑。
+- v1 与 v2/v3 不可比。
+- v2 与 v3 的 test/val 完全一致，test 结果可比。
+- v2 与 v3 的 train 不同，full 总数 4000 -> 3823，full 上的结果不可直接比。

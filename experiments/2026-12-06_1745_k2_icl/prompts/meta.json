@@ -1,0 +1,71 @@
+{
+  "created_at": "2026-12-06T19:30:58+0800",
+  "model_id": "IFM/K2-Horizon-3.7B",
+  "model_dir": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/K2-Horizon-3.7B",
+  "model_revision": "364e884e27fad049a325b9246902a28d25f2da11",
+  "seed": 42,
+  "reasoning_effort": "low",
+  "decoding": {
+    "do_sample": false,
+    "num_beams": 1
+  },
+  "chat_template": "symbolic: multi-turn chat shots; BBH: one user message; no system prompt; add_generation_prompt=True",
+  "symbolic": {
+    "shot_format": "multi-turn chat (user text/Label, assistant foo/bar with empty think_faster); archive text prompt kept for hash audit",
+    "dataset": "stanfordnlp/sst2 validation, train pool",
+    "n_items": 800,
+    "shots": [
+      0,
+      5,
+      20
+    ],
+    "mappings": [
+      "A (positive->foo)",
+      "B (positive->bar)"
+    ],
+    "n_unique_prompts": 4000,
+    "conditions": [
+      "k0",
+      "mapA_k20",
+      "mapA_k5",
+      "mapB_k20",
+      "mapB_k5"
+    ],
+    "k0_dedup": "mapA_k0 and mapB_k0 are byte-identical; generated once and scored twice",
+    "inversion_control": "mapB_k20 uses the same demos/order as mapA_k20 with foo/bar swapped; it is the exact inverted-label control"
+  },
+  "bbh": {
+    "tasks": [
+      "snarks",
+      "movie_recommendation"
+    ],
+    "n_items_per_task": 100,
+    "shots": [
+      0,
+      3,
+      5
+    ],
+    "n_prompts": 600,
+    "scoring": "fuzzy match from _bbh_fuzzy_acc.py on final answer"
+  },
+  "verification": {
+    "symbolic": {
+      "checked": 4800,
+      "ok": true,
+      "archive": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/results/d2/d2_icl_20261203_015716.parquet"
+    },
+    "bbh": {
+      "checked": 600,
+      "ok": true,
+      "archives": {
+        "0": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/results/g4_bbh_0shot/bbh.parquet",
+        "3": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/results/g4_bbh/bbh.parquet",
+        "5": "/hpc2hdd/home/dsaa2012_065/DSAA2012/probes_G/results/g4_bbh_k5/bbh.parquet"
+      }
+    }
+  },
+  "max_new_tokens": {
+    "symbolic": 1024,
+    "bbh": 6144
+  }
+}

@@ -331,6 +331,7 @@ def make_reply(row: dict, reply: str, n_input: int, n_new: int, finish: str,
     return {
         "task": row["task"], "item_id": row["item_id"],
         "condition": row["condition"], "gold": row["gold"], "k": row["k"],
+        "reply": reply,
         "prefix_id": row.get("prefix_id"),
         "n_input_tokens": n_input,
         "n_prefix_tokens": row.get("n_prefix_tokens", 0),

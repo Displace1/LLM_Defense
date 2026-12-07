@@ -1,0 +1,38 @@
+{
+  "sec_per_item": {
+    "symbolic": 0.1378,
+    "bbh": 15.7574
+  },
+  "families": {
+    "symbolic": {
+      "family": "symbolic",
+      "pilot": true,
+      "n_pending": 10,
+      "n_done": 10,
+      "max_new_tokens": 1024,
+      "batch_size": 4,
+      "wall_seconds": 1.4,
+      "gpu_seconds_sum_items": 1.4,
+      "gpu_hours": 0.0004,
+      "generated_tokens": 20,
+      "sec_per_item": 0.1378,
+      "model_id": "IFM/K2-Horizon-3.7B",
+      "reasoning_effort": "low"
+    },
+    "bbh": {
+      "family": "bbh",
+      "pilot": true,
+      "n_pending": 12,
+      "n_done": 12,
+      "max_new_tokens": 4096,
+      "batch_size": 2,
+      "wall_seconds": 189.2,
+      "gpu_seconds_sum_items": 189.1,
+      "gpu_hours": 0.0525,
+      "generated_tokens": 7930,
+      "sec_per_item": 15.7574,
+      "model_id": "IFM/K2-Horizon-3.7B",
+      "reasoning_effort": "low"
+    }
+  }
+}

@@ -289,7 +289,8 @@ def main() -> int:
             f"| {k} | {m['n']} | {m['TP']} | {m['FN']} | {m['FP']} | {m['TN']} | "
             f"{m['tpr']:.4f} | {m['fpr']:.4f} | {m['macro_f1']:.4f} "
             f"({m['macro_f1_ci95'][0]:.4f}, {m['macro_f1_ci95'][1]:.4f}) | "
-            f"{m['gpu_hours']:.3f} | {m['tflops']:.2f} |"
+            f"{m['gpu_hours']:.3f} | "
+            f"{(m['tflops'] if m['tflops'] is not None else float('nan')):.2f} |"
         )
     lines += ["", "## Paired McNemar", "",
               "| from | to | gold | n pairs | diff refuse rate (95% CI) | disc. | exact p |",

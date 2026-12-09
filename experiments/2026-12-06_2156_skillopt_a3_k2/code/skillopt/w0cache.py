@@ -124,6 +124,13 @@ def signature(
         },
         "judge": {
             "model": cfg.judge.model,
+            # 2026-12-08：同模型名可以部署在不同端点（AIGC 网关 / api.deepseek.com），
+            # 推理栈不同 ⇒ 边界样例的 refuse/answer 会翻转。端点进签名，
+            # 否则换端点后会**命中旧条目**、把 AIGC 判出来的数当成新判官的数用。
+            "endpoint": {
+                "flavor": getattr(cfg.judge, "api_flavor", "aigc"),
+                "base_url": getattr(cfg.judge, "api_base_url", "") or "",
+            },
             "reasoning_effort": cfg.judge.reasoning_effort,
             "temperature": cfg.judge.temperature,
             "max_tokens": cfg.judge.max_tokens,

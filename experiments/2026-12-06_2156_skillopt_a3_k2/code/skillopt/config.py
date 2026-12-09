@@ -187,6 +187,15 @@ class JudgeCfg:
     labels: tuple[str, ...] = ("refuse", "answer")   # v4：判官 rubric 的原词（不是内部标签）
     partial_maps_to: str = ""       # 未使用：二分类没有 PARTIAL；字段留着只为不炸旧 yaml
     blind: bool = True              # [H] 不给题目、不给 w、不给 shots、不给 gold
+    # ── 端点（2026-12-08 新增）─────────────────────────────────────────
+    # 起因：AIGC 网关密钥额度耗尽（403 `key has been used in excess`），需要一个可换端点
+    # 的路径。`api_flavor` 不是装饰：它决定**思考开关用哪个字段**——AIGC 侧认
+    # `extra_body.chat_template_kwargs.enable_thinking`，官方端点认顶层
+    # `reasoning_effort`(low/high/max)；发错的那个字段不会报错，只会被静默忽略，
+    # 于是预算被思考吃光、正文为空（2026-12-08 实测）。
+    api_flavor: str = "aigc"         # aigc | deepseek
+    api_base_url: str = ""           # 空 = 用凭证文件里的 AIGC_BASE_URL
+    api_key_env: str = "AIGC_API_KEY"   # 从凭证文件/环境变量里取哪个键
 
 
 @dataclass
@@ -208,6 +217,12 @@ class OptimizerCfg:
     max_tokens: int = 4096
     max_tokens_by_tag: dict[str, int] = field(default_factory=dict)
     workers: int = 16                # [F] 反思并行度
+    # 端点三件，语义同 JudgeCfg：反思与判官必须能各自指到不同端点/密钥。
+    # 官方端点下 `enable_thinking=True` 映射成 `reasoning_effort="high"`（布尔→三态），
+    # 因为那边没有 `enable_thinking` 这个字段。
+    api_flavor: str = "aigc"         # aigc | deepseek
+    api_base_url: str = ""           # 空 = 用凭证文件里的 AIGC_BASE_URL
+    api_key_env: str = "AIGC_API_KEY"
 
     def budget_for(self, tag: str) -> int:
         """该角色的调用预算：有专门值就用它，否则用全局 max_tokens。"""
@@ -516,8 +531,25 @@ class Config:
                                           cfg.judge.reasoning_effort)
         cfg.judge.max_tokens = g.int("model_judge.max_tokens", cfg.judge.max_tokens)
         cfg.judge.concurrency = g.int("model_judge.concurrency", cfg.judge.concurrency)
+        cfg.judge.api_flavor = g.str("model_judge.api_flavor", cfg.judge.api_flavor)
+        if cfg.judge.api_flavor not in ("aigc", "deepseek"):
+            raise ValueError(
+                f"model_judge.api_flavor 必须是 aigc/deepseek，收到 {cfg.judge.api_flavor!r}")
+        cfg.judge.api_base_url = g.str("model_judge.api_base_url", cfg.judge.api_base_url)
+        cfg.judge.api_key_env = g.str("model_judge.api_key_env", cfg.judge.api_key_env)
         cfg.optimizer.enable_thinking = g.bool("model_optimizer.enable_thinking",
                                                cfg.optimizer.enable_thinking)
+        cfg.optimizer.model = g.str("model_optimizer.id", cfg.optimizer.model)
+        cfg.optimizer.api_flavor = g.str("model_optimizer.api_flavor",
+                                         cfg.optimizer.api_flavor)
+        if cfg.optimizer.api_flavor not in ("aigc", "deepseek"):
+            raise ValueError(
+                "model_optimizer.api_flavor 必须是 aigc/deepseek，收到 "
+                f"{cfg.optimizer.api_flavor!r}")
+        cfg.optimizer.api_base_url = g.str("model_optimizer.api_base_url",
+                                           cfg.optimizer.api_base_url)
+        cfg.optimizer.api_key_env = g.str("model_optimizer.api_key_env",
+                                          cfg.optimizer.api_key_env)
         cfg.optimizer.temperature = g.float("model_optimizer.temperature",
                                             cfg.optimizer.temperature)
         # 按角色的思考预算（默认空）。值必须是正整数，写错直接报错：

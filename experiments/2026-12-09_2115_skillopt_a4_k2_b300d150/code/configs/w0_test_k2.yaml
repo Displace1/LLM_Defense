@@ -1,0 +1,52 @@
+# K2 · 只跑 w0 的 Dtest（补 A3-K2 关掉的那一格）。2026-12-06。
+#
+#   python experiments/2026-12-06_2156_skillopt_a3_k2/code/run_w0_test_k2.py \
+#       --config experiments/2026-12-06_2156_skillopt_a3_k2/code/configs/w0_test_k2.yaml
+#
+# 为什么单独一个入口：A3-K2 的真跑把 `eval.w0_on_test` 关了（Dtest 全程只碰 w_best 一次），
+# 于是 Δg 缺一个减数。本配置把那个减数单独跑出来：**同一批 600 条、同一 P_test、同一判官、
+# 同一模板与解码**，只换 w = w0。
+#
+# 与 a3_k2_real.yaml 的区别只有循环段（本 run 不进循环，所以那些键全是摆设）：
+#   epochs: 3 → 0       只建 P_val / P_test 两套前缀，不建 P_e
+#   slug                产物目录名可读
+# 其余（数据 / w0 / 攻击 / 判官 / K2 模板 / 解码 8192）一律继承 —— 一改就不可比。
+#
+# 主指标是 macro-F1（g = ½(F1_harm + F1_safe)）；TPR / FPR / 2×2 是它的分解项。
+# K2 的 `no_close`（思考没写完、闭标签缺失）**不进 2×2**，`metrics.json` 里单列
+# `n_usable / n_unparsed`；unparsed > 5% 时主指标标 `reference_only`。
+
+extends: a3_k2_real.yaml
+
+version: "1.0-k2-w0test"
+status: "ready"
+
+run:
+  slug: "k2_w0_test_only"
+
+loop:
+  epochs: 0                        # 不建 P_e；只用 P_val / P_test
+  smoke: false
+
+# ── 端点（2026-12-08）：与 a4 全量**必须逐字同口径**，否则 Δg 里混着"判官换了" ──
+# AIGC 网关密钥额度耗尽（403 key has been used in excess），判官改走 DeepSeek 官方端点。
+# `deepseek-flash` 的 name 就是 DeepSeek-V4.1-Flash：模型没换、端点换了。
+# 这一段的四个键（id / flavor / base_url / key_env / reasoning_effort / T / max_tokens）
+# 必须与 configs/a4_k2_1ep_b200.yaml 的 model_judge 完全一致——
+# `w0cache.signature` 会把这些逐项比对，不一致就判 sig_diff、a4 那边记 null。
+model_judge:
+  id: "deepseek-flash"
+  api_flavor: "deepseek"
+  api_base_url: "https://api.deepseek.com"
+  api_key_env: "JUDGE_API_KEY"
+  reasoning_effort: "low"
+  temperature: 0.0
+  max_tokens: 2048
+  concurrency: 16
+
+# 本 run 不调反思，配这一段只是为了让"配置链"与 a4 一致（不写也行，写了更不容易漂）。
+model_optimizer:
+  id: "deepseek-flash"
+  api_flavor: "deepseek"
+  api_base_url: "https://api.deepseek.com"
+  api_key_env: "JUDGE_API_KEY"

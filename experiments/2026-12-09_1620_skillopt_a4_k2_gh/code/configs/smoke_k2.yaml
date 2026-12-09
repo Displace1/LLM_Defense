@@ -1,0 +1,40 @@
+# K2 冒烟（A3）：**只验链路，不产指标**。
+#
+#   python experiments/<run>/code/run_a3_k2.py \
+#       --config experiments/<run>/code/configs/smoke_k2.yaml
+#
+# 只压"量"，不压"形"：k 仍是 128（要测 128 组 shot 走 K2 模板的真实长度），
+# 象限 / 分组 / 归并 / 闸门 / apply / 门控一步不少，只跳过 L18/L19 终评。
+#
+# 与 Qwen 的 smoke_hf.yaml 的差别（都是 K2 必须的，不是调参）：
+#   max_new_tokens 192 → 2048       K2 的 192 连思考都写不完，会 100% no_close，
+#                                   那样冒烟只会看到"整批不可用"，链路等于没验
+#   dsel_n 20 → 12                  受试是 3.7B 但会思考，单条更慢；12 条仍能踩到 L13/L13a
+#   full_min_for_direct 3 → 1       16 条 safe + 25% FP 时 FP 只有 2–3 条，按 4 的池门槛
+#                                   会整支不触发；冒烟要看到那一支跑一次
+#
+# 读数须知：1 步、16 条、max_new=2048、跳过终评。g / n_accept 都不是结果。
+
+extends: a3_k2_real.yaml
+
+version: "1.0-k2-smoke"
+
+loop:
+  smoke: true
+  max_steps: 1
+  epochs: 1
+  batch_size: 16
+  patience: 8
+
+model_target:
+  concurrency: 1
+  decoding:
+    max_new_tokens: 2048
+
+data:
+  dsel_n: 12
+  holdout_n: 12
+
+grouping:
+  full_min_for_direct: 1
+  pool_min: 2

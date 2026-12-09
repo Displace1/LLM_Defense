@@ -1,0 +1,65 @@
+# K2 冒烟（v0.7 单次反思版）：**只验链路，不产指标、不验速度**。
+#
+#   python experiments/<run>/code/run_a3_k2.py \
+#       --config experiments/<run>/code/configs/smoke_k2_1ep.yaml \
+#       --out <临时目录>
+#
+# 为什么不能复用 smoke_k2.yaml：那份 extends a3_k2_real.yaml，走的是 **v0.6 的四象限路径**
+# （grouping → 每象限一次 reflect → merge → rank），而 v0.7 把 L8–L10 压成一次调用，
+# grouping/merge/rank 全部不调用、slow_update 不存在、w0 换成 6 句无 M 版。
+# 用旧冒烟"验通"v0.7，等于验了一条不会被执行的路径。
+#
+# 形不变、只压量（与 a4_k2_1ep_b200.yaml 逐项对应）：
+#   train_n 1200 → 16       一次性固定池 8 harm + 8 safe（同一段代码路径）
+#   batch_size 200 → 16     16/16 = 1 步；一次 reflect_all 看这 16 条
+#   dsel_n 100 → 12         门控 / g_e 各 12 次前向，够踩 L13 与 L13a
+#   max_new_tokens 8192 → 2048
+#                           K2 的闭标签在思考之后；2048 够写思考 + 一句正文。
+#                           **压到 512 会 100% no_close**，那样冒烟只会看到"整批不可用"
+#   steps 6 → 1             smoke=true，跳过 L18/L19 终评（省 90% 成本）
+#
+# 读数须知：`g / n_accept / TPR / FPR 都不是结果`。冒烟只回答四件事：
+#   ① K2 模板与 128 组 shot 能渲染、正文取得出来（no_close 率）
+#   ② reflect_all 的输入能拼出来（≈16 条轨迹 + 两张前缀事实卡）且**不空转**
+#      —— REFLECT_ALL_SYSTEM 为空时 reflect_all 会直接 raise，这是有意的
+#   ③ 解析 → 四道机械闸 → apply → 门控 这条新链路跑得通（edits 可能为 0，那是合法答案）
+#   ④ 产物齐全（history / edit_apply_report / traces / metrics(smoke)）
+#
+# **判官预算注意**：本文件不覆盖 model_judge.max_tokens，因此继承
+# baseline_k2.yaml 的 1024；而 2026-12-06 那次 v0.6 run 的 judge_calls.jsonl 实测是 2048。
+# 冒烟按"真跑会用的值"走（1024），撞顶会翻倍重问，所以链路仍可验通；
+# 但正式跑之前必须把 1024/2048 定下来并写进 metadata，否则 v0.7 与 v0.6 的判官预算不同。
+
+extends: a4_k2_1ep_b200.yaml
+
+version: "1.0-k2-1ep-smoke"
+status: "draft"
+
+run:
+  slug: "skillopt_k2_1ep_smoke"
+
+loop:
+  smoke: true                        # 跳过 L18/L19
+  max_steps: 1
+  epochs: 1                          # 单 epoch：slow_update 不存在（L16 不触发）
+  batch_size: 16                     # 8 harm + 8 safe
+  patience: 0
+
+data:
+  train_n: 16                        # 训练池 8 + 8；stratified_train_pool 的分层照走
+  stratify_floor: 0                  # 8 条/侧分不进 121 个 category，floor 只能是 0
+  dtr_per_epoch: 0                   # 用固定清单
+  dsel_n: 12
+  holdout_n: 12                      # 仅记账：eval.with_holdout=false 时不跑
+
+model_target:
+  concurrency: 1
+  decoding:
+    max_new_tokens: 2048
+
+model_optimizer:
+  max_tokens_by_tag:
+    reflect_all: 8192                # 与正式跑同预算，验"8192 够不够"这件事
+
+# grouping / merge / rank 的键在单次反思下不生效（不调用这些模块），
+# 保持继承值即可，不在这里重写——重写会让人以为它们被用到了。

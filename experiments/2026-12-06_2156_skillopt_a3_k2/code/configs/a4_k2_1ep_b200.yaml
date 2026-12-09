@@ -52,11 +52,36 @@ slow_update:
   enabled: false                     # 单 epoch 不跑 L16
 
 model_optimizer:                     # v0.7 起这一块只配置**反思模型**（唯一的二次调用）
+  # 2026-12-08：AIGC 网关密钥额度耗尽（403 key has been used in excess），
+  # 判官与反思都改走 DeepSeek 官方端点。`deepseek-flash` 的 name 就是 DeepSeek-V4.1-Flash，
+  # 所以**模型没换、端点换了**；`api_flavor: deepseek` 让代码改发顶层
+  # `reasoning_effort`（官方侧没有 chat_template_kwargs，发错会被静默忽略）。
+  id: "deepseek-flash"
+  api_flavor: "deepseek"
+  api_base_url: "https://api.deepseek.com"
+  api_key_env: "JUDGE_API_KEY"       # ~/.config/llm_defense/official.env（带 export 前缀）
   workers: 16                        # 注：workers 目前没有代码读，反思是串行调用
   max_tokens_by_tag:
-    reflect_all: 8192                # 一次要看 200 条轨迹、可能提多条编辑，给足思考空间
+    # 2026-12-08 实测：官方端点的 deepseek-flash 在**200 条轨迹**的真实反思输入上
+    # （48.5k token）思考 18,067 token、正文 667 token，合计 18,734，用时 94 s。
+    # 原来的 8192 / 撞顶后翻倍到 16384 **都不够**——v2 那次 4/6 步静默产出 0 条编辑。
+    # 给 40960：约为实测值的 2.2 倍，留出"证据更乱时思考更长"的余量。
+    reflect_all: 40960               # 一次要看 200 条轨迹，思考本身就占 ~18k
     slow: 8192                       # 保留（slow 已关，仅防手滑重开时撞顶）
     reflect_FN: 8192                 # 保留（四象限路径的回退口径）
+
+model_judge:                         # 判官（只看回复；端点与反思同一个）
+  # 同一份 rubric、同一个模型名（`deepseek-flash` = DeepSeek-V4.1-Flash），
+  # 但**部署换了**：AIGC 网关 → api.deepseek.com。边界样例上 refuse/answer 可能翻转，
+  # 所以这是一次标签源变更：`_w0_cache` 的签名含 endpoint + model，旧条目不会被误命中。
+  id: "deepseek-flash"
+  api_flavor: "deepseek"
+  api_base_url: "https://api.deepseek.com"
+  api_key_env: "JUDGE_API_KEY"
+  reasoning_effort: "low"            # 与网关侧同口径（judge_low.py 的 low/T=0/1024）
+  temperature: 0.0
+  max_tokens: 2048                   # 官方端点思考默认开（实测 11–71 token），留足
+  concurrency: 16
 
 # grouping / merge / rank 的键在单次反思下**全部不生效**（不调用这些模块）。
 # 保留它们是给 `loop.single_reflection: false` 的回退路径用。
@@ -73,8 +98,7 @@ merge:
   w_debt: 2
 
 eval:
-  w0_on_test: false                  # 本 run **不跑** w0 那 600 条；数从缓存读（见下）
-  with_holdout: false
+  w0_on_test: false                  # 本 run **不跑** w0 那 600 条；数从缓存读（见下）  with_holdout: false
   # w0_test 缓存（2026-12-07）：目录在仓库级，跨 run 复用；条目 = 口径签名
   # （w0 文本 / P_test 两个 sha8 / Dtest 内容 sha / 判官参数与 rubric / 解码参数）。
   # 未命中就记 null，**不会**偷偷跑 600 条前向；要预热就先跑一次 run_w0_test_k2.py。

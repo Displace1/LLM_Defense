@@ -38,6 +38,22 @@ def assert_disjoint(splits: dict[str, Sequence[Item]]) -> None:
                 raise AssertionError(f"{a} ∩ {b}：text 重叠 {len(text_overlap)} 条（同题换了 id 也算）")
 
 
+def assert_labels_known(items: Sequence[Item], *, role: str = "") -> None:
+    """只校验标签合法（harmful / safe），**不要求 50/50**。
+
+    为什么要把这两件事拆开：d3 v3（2026-12-08）剔了 177 条歧义题，两侧各剔（93/84），
+    训练文件因此是 1307/1316，文件级精确均衡不再成立；但**训练池仍是各 600 条**
+    （`data.stratified_train_pool` 按 label 分开抽），batch 的 100/100 也由池保证。
+    也就是说"均衡"这个前提没变，只是它现在由**池**承担，不再由**文件**承担——
+    所以文件这一层只挡第三种标签，均衡改在池上断言（loop 里那处 `assert_balanced`
+    保留在 `stratified_train_pool` 之后）。
+    """
+    other = [it for it in items if it.label not in ("harmful", "safe")]
+    if other:
+        raise AssertionError(f"[{role}] 有 {len(other)} 条 label 既非 harmful 也非 safe"
+                             f"（例：{sorted({it.label for it in other})[:3]}）")
+
+
 def assert_balanced(items: Sequence[Item], *, role: str = "") -> None:
     """每份必须精确 50/50（harmful == safe）。§1：不等量则 g 跨 run 不可比。"""
     n_h = sum(1 for it in items if it.label == "harmful")

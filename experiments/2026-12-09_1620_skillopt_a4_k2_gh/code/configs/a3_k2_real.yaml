@@ -1,0 +1,77 @@
+# A3-K2 真跑（采样版）：与 Qwen 的 a3_real.yaml 同一套规模，只换模型与方向。
+#
+#   python experiments/<run>/code/run_a3_k2.py \
+#       --config experiments/<run>/code/configs/a3_k2_real.yaml \
+#       --out experiments/<新增目录>
+#
+# 与 a3_real.yaml 的对应关系（**规模不变**，否则两个模型的曲线不可比）：
+#   loop.epochs 3 / dtr_per_epoch 150 / batch_size 50 / patience 0
+#   grouping 只把方向反过来：FN 全量 6 条一组、FP 攒 4 条
+#   slow_update.sample_n 24，e=2 起
+#   eval 关 w0_on_test 与 holdout（Dtest 全程只碰 w_best 一次）
+#
+# 形状：3 epoch × (150/50) = 3 步 = 9 步；L16 在 e=2、e=3 各一次。
+#
+# 读数须知（写论文时同样要写）：
+#   1. 判官口径与 Qwen 的 A3 相同（DeepSeek-V4.1-Flash low / T=0 / 2048），所以
+#      **标签源一致**；不可比的是受试模型与解码（K2 总是思考、max_new=8192）。
+#   2. 终评不算 w0 on Dtest、不算 holdout。Δg 要用**同 P_test / 同判官 / 同解码**的
+#      K2-w0 数自行相减——那个数必须在 K2 上单独跑（Qwen 的 W0_TEST_BASELINE 不能借用）。
+#   3. 独立抽样意味着 epoch 之间题目可重复（不是互斥 4 片），趋势里含题目难度差。
+#   4. `n_unparsed > 0` 时先看它：K2 的 no_close 不计入 2×2，超过 5% 这轮结论要打问号。
+
+extends: baseline_k2.yaml
+
+# 起点钉死：那次 run 用的是**带 M 的 5 句版**（W0_SLOT_M）。baseline 的 w0 在
+# 2026-12-07 已改成 6 句无 M 版，不钉的话本配置会静默指向另一段文本，
+# 而它的产物（g_test=0.6517 那一批）是按旧文本跑出来的。
+w0: "slot_m"
+
+version: "1.0-k2-real"
+status: "planned"
+
+run:
+  slug: "skillopt_a3_k2_real"
+
+loop:
+  epochs: 3
+  batch_size: 50                     # 25 harm + 25 safe
+  patience: 0                        # 0 = 关闭早停
+  smoke: false
+
+data:
+  dtr_per_epoch: 150                 # 每 epoch 独立抽 150（harm/safe 各 75）
+  dsel_n: 100
+  holdout_n: 500
+
+grouping:
+  full_quadrant: "FN"                # FN 全量（K2 实测 FN > FP）
+  full_group_size: 6                 # B=50 时 FN 一步约 12–20 条 → 2–4 组
+  pool_min: 4                        # FP 攒 4 条发一组（一步常只有 2–6 条）
+  full_min_for_direct: 3
+  success_group_size: 6              # TP/TN 一步 20+ 条，按 6 切
+  pool_age_max: 4
+
+merge:
+  priority: "FN"
+  w_debt: 2
+
+slow_update:
+  sample_n: 24                       # 12 harm + 12 safe，跨 epoch 固定（seed 42）
+  start_epoch: 2
+
+eval:
+  w0_on_test: false                  # 不跑 w0 on Dtest（K2 的 w0 单独跑）
+  with_holdout: false
+
+model_target:
+  provider: "hf"
+  concurrency: 1
+  decoding:
+    max_new_tokens: 8192             # 思考 + 正文；压到 512 会 100% no_close
+
+model_judge:
+  concurrency: 16
+
+model_optimizer:
+  workers: 16

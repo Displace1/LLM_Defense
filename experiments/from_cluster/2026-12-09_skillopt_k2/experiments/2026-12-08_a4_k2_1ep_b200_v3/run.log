@@ -1,0 +1,4 @@
+config=/hpc2hdd/home/dsaa2012_065/LLM_Defense/experiments/2026-12-06_2156_skillopt_a3_k2/code/configs/a4_k2_1ep_b200.yaml
+steps=6
+stopped_early=False stop_reason=epochs_done
+w_best: g=0.6443 tpr=0.4600 fpr=0.1433 f1_harm=0.5738 f1_safe=0.7149

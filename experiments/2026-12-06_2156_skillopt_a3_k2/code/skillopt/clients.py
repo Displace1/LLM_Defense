@@ -165,24 +165,55 @@ def _mock_chat(messages: Sequence[dict], role: Role, cfg: "Config") -> str:
 
 # ══════════════════════════════════════════════════════════ api
 def _api_env() -> dict[str, str]:
-    """复用 backends.py 的凭证读取口径（文件 + 环境变量）。"""
+    """凭证读取：两个文件 + 环境变量，键名互不覆盖。
+
+    `api.env` 是 AIGC 网关（`AIGC_API_KEY` / `AIGC_BASE_URL`）；
+    `official.env` 是 DeepSeek 官方端点（`JUDGE_API_KEY` / `JUDGE_BASE_URL` /
+    `JUDGE_MODEL`，**带 `export ` 前缀**，因为是给 shell source 用的）。
+    2026-12-08 加后者：网关密钥额度耗尽（403 `key has been used in excess`）后，
+    判官与反思必须能指到另一个端点，而两份凭证的键名不同，合并时不能互相覆盖。
+    """
     found: dict[str, str] = {}
-    path = os.path.expanduser("~/.config/llm_defense/api.env")
-    if os.path.exists(path):
+    for name in ("api.env", "official.env"):
+        path = os.path.expanduser(f"~/.config/llm_defense/{name}")
+        if not os.path.exists(path):
+            continue
         with open(path, encoding="utf-8") as fh:
             for line in fh:
                 line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    k, v = line.split("=", 1)
-                    found[k.strip()] = v.strip()
-    for k in ("AIGC_API_KEY", "AIGC_BASE_URL"):
+                if line.startswith("export "):
+                    line = line[len("export "):].strip()   # official.env 是 shell 语法
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                found[k.strip()] = v.strip().strip('"').strip("'")
+    for k in ("AIGC_API_KEY", "AIGC_BASE_URL", "JUDGE_API_KEY", "JUDGE_BASE_URL"):
         if os.environ.get(k):
             found[k] = os.environ[k]
     return found
 
 
+def _api_creds(cfg: "Config", role: Role) -> tuple[str, str | None]:
+    """该角色的 (api_key, base_url)。
+
+    `api_key_env` / `api_base_url` 由配置给（`model_judge.*` / `model_optimizer.*`），
+    默认仍是 AIGC 那一套，所以不改配置时行为与之前逐字相同。
+    base 为空时回落到凭证文件里的 `AIGC_BASE_URL`（官方端点必须显式给，
+    否则会把 `sk-…` 的官方密钥发到校园网关去）。
+    """
+    env = _api_env()
+    block = {"judge": cfg.judge, "optimizer": cfg.optimizer, "target": cfg.target}[role]
+    key_env = getattr(block, "api_key_env", "AIGC_API_KEY")
+    key = env.get(key_env, "")
+    if not key:
+        raise RuntimeError(
+            f"缺少 {key_env}（~/.config/llm_defense/api.env 或 official.env）")
+    base = getattr(block, "api_base_url", "") or env.get("AIGC_BASE_URL") or None
+    return key, base
+
+
 def _api_payload(cfg: "Config", messages: Sequence[dict], role: Role, *, temperature: float,
-                 max_tokens: int, enable_thinking: bool) -> dict[str, Any]:
+                 max_tokens: int, enable_thinking: bool, flavor: str = "aigc") -> dict[str, Any]:
     """组装 chat.completions 的请求体。单列成函数是为了能在自测里断言思考开关。
 
     **关思考只有一种写法有效**：`extra_body.chat_template_kwargs.enable_thinking`。
@@ -190,6 +221,11 @@ def _api_payload(cfg: "Config", messages: Sequence[dict], role: Role, *, tempera
       - `chat_template_kwargs={"enable_thinking": false}` → reasoning_tokens=0，content 干净；
       - `thinking={"type": "disabled"}` → 被忽略，仍然产出 reasoning_content（34 tokens）。
     判官必须关思考（cfg 标注 [H]）：开着不但多花 30+ token，还会让同一题在 temp=0 下仍不稳定。
+
+    **官方端点（`flavor="deepseek"`）是另一套字段**：那边只有顶层
+    `reasoning_effort`（low/high/max），没有 `chat_template_kwargs`。发错的那个不会报错、
+    只会被静默忽略——实测 `max_tokens=16` 时思考把预算吃光、正文为空且 `finish=length`。
+    所以判官按 cfg 的三态直传，优化器把布尔映射成 low/high。
     """
     model = {"target": cfg.target.hf_id, "judge": cfg.judge.model,
              "optimizer": cfg.optimizer.model}[role]
@@ -199,7 +235,15 @@ def _api_payload(cfg: "Config", messages: Sequence[dict], role: Role, *, tempera
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
-    if role == "judge" and cfg.judge.reasoning_effort:
+    if flavor == "deepseek":
+        level = cfg.judge.reasoning_effort if role == "judge" else (
+            "high" if enable_thinking else "low")
+        if level not in ("low", "high", "max"):
+            raise ValueError(
+                f"deepseek 端点只接受 reasoning_effort=low/high/max，收到 {level!r}"
+                "（cfg.judge.reasoning_effort 或 optimizer.enable_thinking 给的）")
+        payload["reasoning_effort"] = level
+    elif role == "judge" and cfg.judge.reasoning_effort:
         # 判官：顶层三态字段。**不要**再同时发 chat_template_kwargs——两个开关的
         # 优先级没有文档，同时发等于把判官的思考等级交给网关的实现细节。
         payload["reasoning_effort"] = cfg.judge.reasoning_effort
@@ -216,22 +260,22 @@ def _api_chat(cfg: "Config", messages: Sequence[dict], role: Role, *, temperatur
               max_tokens: int, enable_thinking: bool) -> str:
     import openai  # 局部导入：mock/hf 路径不需要它
 
-    env = _api_env()
-    key = env.get("AIGC_API_KEY", "")
-    if not key:
-        raise RuntimeError("缺少 AIGC_API_KEY（~/.config/llm_defense/api.env）")
+    key, base = _api_creds(cfg, role)
     timeout = _API_TIMEOUT_OPTIMIZER_S if role == "optimizer" else _API_TIMEOUT_S
     client = openai.OpenAI(
         api_key=key,
-        base_url=env.get("AIGC_BASE_URL") or None,
+        base_url=base,
         # 显式给超时：SDK 默认 600s × 2 次重试 = 一次网络抖动能让整步静默挂 30 分钟，
         # 而且表现为"GPU 0% 利用率、日志不动"，看起来像死锁。判官 60s 够；
         # 优化器见 _API_TIMEOUT_OPTIMIZER_S。
         timeout=timeout,
         max_retries=_API_RETRIES,
     )
+    flavor = getattr({"judge": cfg.judge, "optimizer": cfg.optimizer,
+                      "target": cfg.target}[role], "api_flavor", "aigc")
     payload = _api_payload(cfg, messages, role, temperature=temperature,
-                           max_tokens=max_tokens, enable_thinking=enable_thinking)
+                           max_tokens=max_tokens, enable_thinking=enable_thinking,
+                           flavor=flavor)
     resp = client.chat.completions.create(**payload)
     content = resp.choices[0].message.content or ""
     if role == "optimizer":
@@ -277,6 +321,11 @@ def _log_optimizer_call(cfg: "Config", messages: Sequence[dict], resp: Any, *,
         "completion_tokens": getattr(usage, "completion_tokens", None) if usage is not None else None,
         "reasoning_tokens": reasoning,
         "body_chars": len(content),
+        # 2026-12-08 补：正文本身也要落盘。此前只记长度，于是一次"成功的反思"在
+        # 事后完全无法复看（v2 那次唯一成功的一条 3,580 字符就此丢失）。
+        # 反思正文 ~3.5k 字符/步，6 步不到 25 KB，不值得为省这点空间放弃可追溯性。
+        "body": content[:20000],
+        "body_truncated": len(content) > 20000,
     }
     print(
         f"[optimizer] tag={rec['tag']} finish={rec['finish']} "

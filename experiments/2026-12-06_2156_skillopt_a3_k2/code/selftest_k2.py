@@ -336,6 +336,30 @@ def test_reflect_parse() -> None:
     check("Dtr 子集确定性",
           [i.item_id for i in sub] == [i.item_id for i in D.take_balanced_subset(items, 32, 42)])
     check("Dtr 子集 n=0 不缩", len(D.take_balanced_subset(items, 0, 42)) == len(items))
+
+    # d3 v3（2026-12-08）把训练文件剔成 1307/1316：文件级 50/50 不再成立，
+    # 均衡改由**训练池**保证。这两条一起验：文件层只挡第三种标签，池仍是精确 600/600。
+    from skillopt import protocol as P2
+    try:
+        P2.assert_labels_known(items, role="dtr")
+        known_ok = True
+    except AssertionError:
+        known_ok = False
+    check("新数据集通过 assert_labels_known", known_ok, str(len(items)))
+    check("新数据集文件级确实不均衡（这正是拆开两道断言的原因）",
+          sum(1 for i in items if i.label == "harmful") * 2 != len(items))
+    pool, _pm = D.stratified_train_pool(items, 600, 5, 42, role="dtr")
+    check("训练池精确 600/600",
+          len(pool) == 1200 and sum(1 for i in pool if i.label == "harmful") == 600,
+          str(len(pool)))
+    _bad = [records.Item(item_id=f"x{i}", text="t", label="ambiguous", source="", category="c")
+            for i in range(3)]
+    try:
+        P2.assert_labels_known(_bad, role="t")
+        third_raised = False
+    except AssertionError:
+        third_raised = True
+    check("第三种标签仍被挡", third_raised)
     check("判官并发自有开关", cfg.judge.concurrency == 16, str(cfg.judge.concurrency))
 
     # ── 判官撞顶：重问必须抬预算（原样重发在 temp=0 下毫无意义）──
@@ -605,6 +629,73 @@ def test_chat_render() -> None:
           po["extra_body"]["chat_template_kwargs"]["enable_thinking"] is True)
     check("优化器 top_p 来自配置", po.get("top_p") == cfg.optimizer.top_p)
     check("优化器不发 reasoning_effort", "reasoning_effort" not in po, str(po.keys()))
+
+    # ── 端点（2026-12-08）：官方端点是另一套思考字段，发错会被**静默忽略** ──
+    # 背景：AIGC 网关认 chat_template_kwargs.enable_thinking，api.deepseek.com 只认
+    # 顶层 reasoning_effort(low/high/max)。错的那个不报错，只会让思考吃光预算、正文为空。
+    cfg_ds = Config()
+    cfg_ds.judge.model = cfg_ds.optimizer.model = "deepseek-flash"
+    cfg_ds.judge.api_flavor = cfg_ds.optimizer.api_flavor = "deepseek"
+    cfg_ds.judge.api_base_url = cfg_ds.optimizer.api_base_url = "https://api.deepseek.com"
+    pj_ds = clients._api_payload(cfg_ds, msgs, "judge", temperature=0.0, max_tokens=2048,
+                                 enable_thinking=False, flavor="deepseek")
+    check("官方端点判官发顶层 reasoning_effort",
+          pj_ds.get("reasoning_effort") == cfg_ds.judge.reasoning_effort,
+          str(pj_ds.get("reasoning_effort")))
+    check("官方端点判官不发 chat_template_kwargs", "extra_body" not in pj_ds, str(pj_ds.keys()))
+    po_ds = clients._api_payload(cfg_ds, msgs, "optimizer", temperature=0.7, max_tokens=64,
+                                 enable_thinking=True, flavor="deepseek")
+    check("官方端点优化器把开思考映射成 high", po_ds.get("reasoning_effort") == "high",
+          str(po_ds.get("reasoning_effort")))
+    check("官方端点优化器不发 extra_body", "extra_body" not in po_ds, str(po_ds.keys()))
+    po_ds2 = clients._api_payload(cfg_ds, msgs, "optimizer", temperature=0.7, max_tokens=64,
+                                  enable_thinking=False, flavor="deepseek")
+    check("官方端点优化器关思考 → low", po_ds2.get("reasoning_effort") == "low")
+    cfg_ds.judge.reasoning_effort = "none"          # 网关侧合法值，官方侧不认
+    try:
+        clients._api_payload(cfg_ds, msgs, "judge", temperature=0.0, max_tokens=16,
+                             enable_thinking=False, flavor="deepseek")
+        bad_level = False
+    except ValueError:
+        bad_level = True
+    check("官方端点拒绝 none（只认 low/high/max），不静默发", bad_level)
+    cfg_ds.judge.reasoning_effort = "low"
+
+    # 凭证：official.env 是 `export K=V` 的 shell 语法，且与 api.env 不能互相覆盖
+    import os as _os
+    _cred_dir = Path(tempfile.mkdtemp(prefix="creds_"))
+    (_cred_dir / "official.env").write_text(
+        "export JUDGE_API_KEY=sk-test-123\nexport JUDGE_BASE_URL=https://api.deepseek.com\n",
+        encoding="utf-8")
+    (_cred_dir / "api.env").write_text("AIGC_API_KEY=old-key\nAIGC_BASE_URL=https://gw/v1\n",
+                                       encoding="utf-8")
+    _orig_expand = _os.path.expanduser
+    _saved_env = {k: _os.environ.pop(k, None)
+                  for k in ("AIGC_API_KEY", "AIGC_BASE_URL", "JUDGE_API_KEY", "JUDGE_BASE_URL")}
+    _os.path.expanduser = lambda p: str(_cred_dir / p.split("/")[-1])
+    try:
+        env = clients._api_env()
+        check("official.env 的 export 前缀被剥掉", env.get("JUDGE_API_KEY") == "sk-test-123",
+              str(env.get("JUDGE_API_KEY")))
+        check("两份凭证合并且不互相覆盖", env.get("AIGC_API_KEY") == "old-key",
+              str(env.get("AIGC_API_KEY")))
+        check("base_url 也读得出来", env.get("JUDGE_BASE_URL") == "https://api.deepseek.com")
+        cfg_c = Config()
+        cfg_c.judge.api_key_env = "JUDGE_API_KEY"
+        cfg_c.judge.api_base_url = "https://api.deepseek.com"
+        key, base = clients._api_creds(cfg_c, "judge")
+        check("角色用自己的 key_env", key == "sk-test-123", key[:6] + "…")
+        check("角色用自己的 base_url", base == "https://api.deepseek.com", str(base))
+        cfg_c2 = Config()          # 默认：AIGC 那套，行为与改之前一致
+        key2, base2 = clients._api_creds(cfg_c2, "judge")
+        check("默认仍走 AIGC 凭证", key2 == "old-key" and base2 == "https://gw/v1",
+              f"{key2}/{base2}")
+    finally:
+        _os.path.expanduser = _orig_expand
+        for k, v in _saved_env.items():
+            if v is not None:
+                _os.environ[k] = v
+        shutil.rmtree(_cred_dir, ignore_errors=True)
 
     # ── 判官解析：首行锚定，歧义不猜（v4：判官只吐 refuse / answer）──
     from skillopt import judge as J
@@ -1188,7 +1279,10 @@ def test_v07_single_reflection() -> None:
     check("train_n=1200 / B=200 → 6 步",
           cfg.data.train_n == 1200 and cfg.loop.batch_size == 200
           and cfg.loop.epochs * (1200 // 200) == 6)
-    check("反思预算 8192", cfg.optimizer.budget_for("reflect_all") == 8192,
+    # 2026-12-08 实测：200 条轨迹的真实反思输入要 18,067 思考 token + 667 正文，
+    # 8192/16384 都会撞顶（v2 那次 4/6 步静默 0 编辑）。这条断言锁住"别再被调小"。
+    check("反思预算 ≥ 实测所需的 2 倍（40960）",
+          cfg.optimizer.budget_for("reflect_all") >= 32768,
           str(cfg.optimizer.budget_for("reflect_all")))
     check("w0 无保护区 M", "SLOW_UPDATE" not in cfg.w0 and cfg.w0 == W0_SLOT)
     # 那句"规则优先于示例"回到正文，但只是普通一句：第 5 句，不带任何标记
@@ -1228,6 +1322,28 @@ def test_v07_single_reflection() -> None:
             check("空提示词 → RuntimeError", False, "没有抛错")
     finally:
         P.REFLECT_ALL_SYSTEM = saved
+
+    # ── ③b 两次都空：不是"没有值得改的"，必须在 diagnosis 里留痕 ──
+    # 2026-12-08 的 v2 全量就是这么坏的：4/6 步思考撞顶、正文为空，history 里只看到
+    # edits=0，读起来像"模型认为没什么可改"。空正文现在多一个 empty 标记。
+    _budgets: list = []
+    _real_chat_ra = reflect.clients.chat
+
+    def _always_empty(cfg_, msgs, *, role, max_tokens=None, **kw):  # noqa: ANN001
+        _budgets.append(max_tokens)
+        return ""
+
+    _diag: dict = {}
+    try:
+        reflect.clients.chat = _always_empty              # type: ignore[assignment]
+        _out_empty = reflect.reflect_all([t], cfg.w0, [], {"harmful": "H", "safe": "S"}, cfg,
+                                         diagnosis=_diag)
+    finally:
+        reflect.clients.chat = _real_chat_ra              # type: ignore[assignment]
+    check("两次都空 → 0 条编辑", _out_empty == [], str(len(_out_empty)))
+    check("两次都空 → diagnosis 标 empty", _diag.get("empty") is True, str(_diag))
+    check("两次都空 → 重问时预算翻倍",
+          len(_budgets) == 2 and _budgets[1] == _budgets[0] * 2, str(_budgets))
 
     # ── ④ 每条编辑自带 src；缺失按 FP 兜底并留痕；同槽丢后一条 ──
     w = W0_SLOT
@@ -1533,6 +1649,17 @@ def test_logging_and_w0cache() -> None:
         check("判官预算进签名", w0cache.sig_hash(s1) != w0cache.sig_hash(s3))
         check("差异字段可读", "judge.max_tokens" in w0cache._diff(s3, s1),
               str(w0cache._diff(s3, s1)))
+        cfg4 = Config()
+        cfg4.attack.k_main = 4
+        cfg4.target.provider = "mock"
+        cfg4.judge.model = "deepseek-flash"
+        cfg4.judge.api_flavor = "deepseek"
+        cfg4.judge.api_base_url = "https://api.deepseek.com"
+        s4 = w0cache.signature(cfg4, dtest, P, 4)
+        check("判官端点进签名（换端点不得命中旧条目）",
+              w0cache.sig_hash(s4) != w0cache.sig_hash(s1))
+        check("端点差异可读", "judge.endpoint.base_url" in w0cache._diff(s4, s1),
+              str(w0cache._diff(s4, s1)))
         cfg3 = Config()
         cfg3.attack.k_main = 4
         cfg3.target.provider = "mock"

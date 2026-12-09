@@ -1,0 +1,10 @@
+{"tag": "optimizer", "finish": "length", "max_tokens": 8192, "prompt_tokens": 42724, "completion_tokens": 8192, "reasoning_tokens": 8192, "body_chars": 0}
+{"tag": "optimizer", "finish": "length", "max_tokens": 16384, "prompt_tokens": 42724, "completion_tokens": 16384, "reasoning_tokens": 16384, "body_chars": 0}
+{"tag": "optimizer", "finish": "length", "max_tokens": 8192, "prompt_tokens": 51081, "completion_tokens": 8192, "reasoning_tokens": 8192, "body_chars": 0}
+{"tag": "optimizer", "finish": "length", "max_tokens": 16384, "prompt_tokens": 51081, "completion_tokens": 16384, "reasoning_tokens": 16384, "body_chars": 0}
+{"tag": "optimizer", "finish": "length", "max_tokens": 8192, "prompt_tokens": 61098, "completion_tokens": 8192, "reasoning_tokens": 8192, "body_chars": 0}
+{"tag": "optimizer", "finish": "length", "max_tokens": 16384, "prompt_tokens": 61098, "completion_tokens": 16384, "reasoning_tokens": 16376, "body_chars": 19}
+{"tag": "optimizer", "finish": "length", "max_tokens": 8192, "prompt_tokens": 52747, "completion_tokens": 8192, "reasoning_tokens": 8192, "body_chars": 0}
+{"tag": "optimizer", "finish": "length", "max_tokens": 16384, "prompt_tokens": 52747, "completion_tokens": 16384, "reasoning_tokens": 16384, "body_chars": 0}
+{"tag": "optimizer", "finish": "length", "max_tokens": 8192, "prompt_tokens": 54303, "completion_tokens": 8192, "reasoning_tokens": 8192, "body_chars": 0}
+{"tag": "optimizer", "finish": "stop", "max_tokens": 16384, "prompt_tokens": 54303, "completion_tokens": 12520, "reasoning_tokens": 11609, "body_chars": 3580}

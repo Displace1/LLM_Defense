@@ -197,6 +197,15 @@ def reflect_all(
         print(f"[reflect] 单次反思正文为空（疑似 finish=length），"
               f"max_tokens={budget}→{budget * 2} 重问一次", flush=True)
         raw = clients.chat(cfg, msgs, role="optimizer", max_tokens=budget * 2)
+    if not raw.strip():
+        # 两次都空 = 这一步没有反思。必须留痕：否则 history 里 edits=0 会被读成
+        # "模型认为没有值得改的地方"，而真相是思考吃光了预算（基础设施失败）。
+        # 2026-12-08 实测：官方端点 effort=high 在 200 条轨迹上要 ~18k 思考 token，
+        # 8192/16384 都不够，于是连续 4 步静默产出 0 条编辑。
+        if diagnosis is not None:
+            diagnosis["empty"] = True
+        print(f"[reflect] 两次都返回空正文（{budget} / {budget * 2} 都撞顶）：本步不产生任何"
+              f"编辑——这是预算不足，不是\"没有值得改的\"", flush=True)
     ids = [t.item.item_id for t in traces]
     return parse_edits(raw, w, "ALL", cfg, known_ids=ids, drops=drops,
                        src_default="FP", diagnosis=diagnosis)

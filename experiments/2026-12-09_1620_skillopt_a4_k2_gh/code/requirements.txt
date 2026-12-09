@@ -1,0 +1,5 @@
+# 骨架阶段只用到 pyyaml（已装 6.0.4，够导入 + 读 configs/baseline.yaml）。
+pyyaml>=6.0
+numpy>=1.26        # 配对 bootstrap（L18 的区间估计）
+openai>=1.40       # 判官与优化器走校园网关时用
+transformers>=4.45 # 受试模型本地前向（集群侧），Qwen3.5 需要足够新的版本

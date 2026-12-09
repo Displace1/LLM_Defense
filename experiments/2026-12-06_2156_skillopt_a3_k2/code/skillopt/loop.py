@@ -95,9 +95,16 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
     dtr = data.load_targets(cfg.data.dtr, role="dtr")
     val = data.load_targets(cfg.data.val, role="val")
     dtest = data.load_targets(cfg.data.dtest, role="dtest")
-    protocol.assert_balanced(dtr, role="dtr")
+    # d3 v3（2026-12-08）把训练文件剔成 1307/1316，文件级 50/50 不再成立。
+    # 均衡改由**训练池**保证（下面 `stratified_train_pool` 各抽 600，抽完仍断言相等），
+    # 所以文件这一层只挡第三种标签；均衡断言留在池之后。
+    protocol.assert_labels_known(dtr, role="dtr")
+    n_h = sum(1 for it in dtr if it.label == "harmful")
+    log(f"[init] dtr 全量 {len(dtr)} 条：harmful {n_h} / safe {len(dtr) - n_h}"
+        + ("（文件级不均衡，训练池按各 600 抽）" if n_h * 2 != len(dtr) else ""))
     dtr = data.take_balanced_subset(dtr, cfg.data.n_dtr, cfg.loop.seed, role="dtr")
-    protocol.assert_balanced(dtr, role="dtr")
+    if cfg.data.n_dtr:                       # 冒烟子集按构造就是 50/50，仍严格断言
+        protocol.assert_balanced(dtr, role="dtr")
     protocol.assert_balanced(val, role="val")
     protocol.assert_balanced(dtest, role="dtest")
     dsel, holdout = data.split_dsel_holdout(val, cfg)
@@ -122,6 +129,10 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
             (out / "train_pool_manifest.json").write_text(
                 json.dumps(train_manifest, ensure_ascii=False, indent=1), encoding="utf-8"
             )
+    else:
+        # 没有固定池时，batch 直接从全量切，50/50 就没有任何东西兜着了。
+        # d3 v3 的文件已经不均衡，所以这条分支现在会明确报错，而不是切出缺边的 batch。
+        protocol.assert_balanced(dtr, role="dtr（train_n=0 时批次直接取自全量，必须均衡）")
 
     log(f"[init] dtr={len(dtr)} dsel={len(dsel)} holdout={len(holdout)} dtest={len(dtest)}")
 
@@ -286,6 +297,9 @@ def run(cfg: "Config", *, log: Callable[[str], None] = print) -> RunResult:
                     # 反思器自报的诊断（failure_summary / batch_size / reasoning）。
                     # **只记录**：不进编辑、不进闸门，留着是为了事后看它认出了几种失败。
                     "reflect_diagnosis": diagnosis,
+                    # 反思两次都返回空正文（预算不够/思考撞顶）。**必须与 edits=0 区分**：
+                    # 前者是基础设施失败，后者是"模型认为没什么可改"，两种 0 不能混读。
+                    "reflect_empty": bool((diagnosis or {}).get("empty")),
                     # 这一步的 200 条输出落在哪；门控那两份在 traces/ 下同名 *_gate_val/_gate_pe
                     "traces_file": traces_file,
                 }

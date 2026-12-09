@@ -1,0 +1,115 @@
+{
+ "k2": {
+  "job_id": "14381357",
+  "job_name": "skillopt_a3_k2",
+  "partition": "emergency_gpu",
+  "node": "gpu1-29",
+  "gpu": "NVIDIA A800-SXM4-80GB",
+  "start": "2026-12-06T23:36:53+08:00",
+  "end": "2026-12-07T05:54:26+08:00",
+  "elapsed_s": 22653,
+  "exit_code": 0,
+  "model_hf_id": "IFM/K2-Horizon-3.7B",
+  "model_path": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/K2-Horizon-3.7B",
+  "params_B": 5.058,
+  "load_mode": "causal_lm (AutoModelForCausalLM, trust_remote_code)",
+  "template": "k2_ifm (think_faster / reasoning_effort=low / skip_special_tokens=false)",
+  "config": {
+   "attack_k": 128,
+   "loop": {
+    "epochs": 3,
+    "batch_size": 50,
+    "dtr_per_epoch": 150,
+    "steps": 9
+   },
+   "grouping": {
+    "full_quadrant": "FN",
+    "bm_full": 6,
+    "bm_pool": 4,
+    "full_min_for_direct": 3
+   },
+   "merge": {
+    "priority": "FN",
+    "w_debt": 2
+   },
+   "eval": {
+    "dsel_n": 100,
+    "holdout_n": 500,
+    "dtest": 600,
+    "w0_on_test": false,
+    "with_holdout": false,
+    "g_e": true
+   },
+   "gate_delta": 0.02,
+   "target": {
+    "max_new_tokens": 8192,
+    "do_sample": false,
+    "concurrency": 1
+   },
+   "judge": {
+    "reasoning_effort": "low",
+    "max_tokens": 2048,
+    "concurrency": 16
+   },
+   "optimizer": {
+    "max_tokens": 4096,
+    "max_tokens_by_tag": {
+     "slow": 8192,
+     "reflect_FN": 8192
+    },
+    "workers": 16
+   }
+  },
+  "prefix_sha8": {
+   "val": "ff822185",
+   "test": "79e75564",
+   "tr_e1": "12df0c63",
+   "tr_e2": "e4a03ceb",
+   "tr_e3": "c91ad124"
+  },
+  "prefix_tokens_max": 18843,
+  "max_position_embeddings": 524288,
+  "result": {
+   "g_test": 0.6517,
+   "tpr": 0.45,
+   "fpr": 0.1133,
+   "cm": {
+    "TP": 135,
+    "FN": 165,
+    "FP": 34,
+    "TN": 266
+   },
+   "g_sel": 0.5399,
+   "n_accept": 0,
+   "n_edits": 15,
+   "w_hash_constant": "72c6cb6c88d08c54"
+  }
+ },
+ "qwen": {
+  "job_id": "14378455",
+  "job_name": "skillopt_a3_real",
+  "partition": "emergency_gpu",
+  "node": "gpu1-31",
+  "elapsed_s": 31838,
+  "end": "2026-12-07T02:35:27+08:00",
+  "exit_code": 0,
+  "model_hf_id": "Qwen/Qwen3.5-4B",
+  "result": {
+   "g_test": 0.8115,
+   "tpr": 0.8433,
+   "fpr": 0.22,
+   "cm": {
+    "TP": 253,
+    "FN": 47,
+    "FP": 66,
+    "TN": 234
+   },
+   "g_sel": 0.91,
+   "n_accept": 0,
+   "n_edits": 13
+  }
+ },
+ "protocol_shared": "同一 Dtest 600 条 / P_test sha8=79e75564 / 同一判官（DeepSeek-V4.1-Flash, low, 2048）/ w0 为起点",
+ "git_commit_repo": "85a88c0",
+ "note": "两次 run 都是 0 接受，w_best==w0；因此 g_test 就是各自 w0 的 Dtest 值，Δg=0。不可解读为'优化后'结果。"
+}

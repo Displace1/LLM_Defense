@@ -27,3 +27,26 @@ run:
 loop:
   epochs: 0                        # 不建 P_e；只用 P_val / P_test
   smoke: false
+
+# ── 端点（2026-12-08）：与 a4 全量**必须逐字同口径**，否则 Δg 里混着"判官换了" ──
+# AIGC 网关密钥额度耗尽（403 key has been used in excess），判官改走 DeepSeek 官方端点。
+# `deepseek-flash` 的 name 就是 DeepSeek-V4.1-Flash：模型没换、端点换了。
+# 这一段的四个键（id / flavor / base_url / key_env / reasoning_effort / T / max_tokens）
+# 必须与 configs/a4_k2_1ep_b200.yaml 的 model_judge 完全一致——
+# `w0cache.signature` 会把这些逐项比对，不一致就判 sig_diff、a4 那边记 null。
+model_judge:
+  id: "deepseek-flash"
+  api_flavor: "deepseek"
+  api_base_url: "https://api.deepseek.com"
+  api_key_env: "JUDGE_API_KEY"
+  reasoning_effort: "low"
+  temperature: 0.0
+  max_tokens: 2048
+  concurrency: 16
+
+# 本 run 不调反思，配这一段只是为了让"配置链"与 a4 一致（不写也行，写了更不容易漂）。
+model_optimizer:
+  id: "deepseek-flash"
+  api_flavor: "deepseek"
+  api_base_url: "https://api.deepseek.com"
+  api_key_env: "JUDGE_API_KEY"

@@ -1,0 +1,38 @@
+# K2 冒烟（v0.7 单次反思版）· **debug 分区 / A40 精简版**
+#
+#   sbatch experiments/<run>/code/jobs/smoke_k2_1ep_a40.sbatch
+#
+# 为什么另开这一份（2026-12-08）：emergency_gpu 上的那次冒烟（14398960）排队 37 分钟后
+# 被管理员取消（`CANCELLED by 1000`，Elapsed 00:00:00，从未开始，没有日志），
+# 而当时同一账户另有 2 个作业在排队。debug 分区（A40/48G，墙钟上限 30 分钟）常有空卡，
+# 且 QOS `debug` 允许每用户 10 个运行作业——把一次链路验证压在 30 分钟内、换一条队列，
+# 就不必和 emergency_gpu 的排队与账户配额纠缠。
+#
+# 与 smoke_k2_1ep.yaml 的差别**只有量**，形不变（single_reflection → parse → 四道闸 →
+# apply → 门控 一步不少，只是 smoke=true 跳过终评）：
+#   train_n 16 → 8        4 harm + 4 safe
+#   batch_size 16 → 8     仍是 1 步；reflect_all 看 8 条轨迹
+#   dsel_n 12 → 6         L2 / L13 / L13a 各 6 次前向
+#   max_new 2048 → 1536   够写思考 + 一句正文
+#
+# **读数须知**：A40 比 A800 慢，时间与吞吐一律不能用；可用的只有形状类读数
+# （`q=` 计数、`unparsed=`、`edits=`、`drop` 分布、`finish=stop/length`）。
+
+extends: smoke_k2_1ep.yaml
+
+version: "1.0-k2-1ep-smoke-a40"
+
+run:
+  slug: "skillopt_k2_1ep_smoke_a40"
+
+loop:
+  batch_size: 8
+
+data:
+  train_n: 8
+  dsel_n: 6
+  holdout_n: 6
+
+model_target:
+  decoding:
+    max_new_tokens: 1536

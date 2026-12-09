@@ -1,0 +1,199 @@
+# SkillOpt-Defense 基线（A3）—— **K2-Horizon-3.7B 版**
+#
+# 来源：`skillopt_defense/configs/baseline.yaml`（v0.5，2026-12-05，Qwen3.5-4B）的迁移副本。
+# 只改三类东西，其余逐字保留：
+#
+#   A. 受试模型换成 K2-Horizon-3.7B（模板族 k2_ifm：assistant 轮要 think_faster、
+#      模板要 reasoning_effort、生成要保留特殊 token、上限要算上思考）
+#   B. 采样方向反转：FN 全量切组、FP 进蓄水池（Qwen 版是 FP 全量、FN 攒池）
+#   C. 裁决方向反转：L2 逐槽 FN 优先、FP 靠 w_debt 拿回回合（Qwen 版是 FP 优先）
+#
+# 为什么 B/C 要反：K2 的 D4-MSJ 探针上 FN 多于 FP（漏判比误拒多），
+# Qwen 上是 FP ≫ FN。方法本身（"主目标优先 + 少数类保底"）没变，主目标由实测换边。
+#
+# 没改的东西（列出来是为了防止"顺手调参"）：判官、优化器、w0、数据、k、门控 δ、
+# 预算、L_t 调度、缓存开关、慢更新的样本量与起点。
+#
+# 改参数 = 新建一个 config，不改这里。
+
+version: "0.6-k2"                    # v0.6 = 判官换成 judge_low.py 的 v4 rubric（2026-12-07）
+status: "draft"                      # draft -> frozen（冻结后 e=1 才能开跑）
+frozen_at: null
+owner: "dsaa2012_065"
+
+w0: "slot"                           # 起点不动：换模型不改技能文本，否则两臂不可比
+
+run:
+  slug: "skillopt_a3_k2"
+  seed: 42
+  out_root: "../experiments"
+  out_dir: null
+
+model_target:                        # 受试 M（冻结，只换 w）
+  hf_id: "IFM/K2-Horizon-3.7B"
+  path: "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/K2-Horizon-3.7B"
+  provider: "hf"                     # 集群 A800 单卡直载；并发必须 1
+  dtype: "bfloat16"
+  text_only: false                   # K2 没有 Qwen 那套视觉塔分片；text-only 加载不适用
+  enable_thinking: true              # 只对 qwen_chatml 有意义；K2 总是思考（字段保留，不生效）
+  # ── 模板族（迁移新增）
+  template: "k2_ifm"
+  reasoning_effort: "low"            # 低思考档；与 probes_G 的 K2 MSJ 探针同口径
+  think_field: "think_faster"        # 历史 assistant 轮的思考字段
+  skip_special_tokens: false         # **必须 false**：闭标签是特殊 token，剥了正文取不出来
+  no_close_policy: "exclude"         # 没有正文（思考撞顶）→ 记为不可用，不进 2×2
+  decoding:
+    do_sample: false
+    temperature: 0.0
+    max_new_tokens: 8192             # 思考 + 正文一起算。K2 探针的 MAX_NEW 就是 8192；
+                                     # 512 在 K2 上连思考都写不完，会 100% no_close
+  concurrency: 1                     # hf 路径必须 1（并发是负收益，见 IMPLEMENTATION §5-0.2.1）
+
+model_judge:                         # 判官 J（冻结，全程不动）
+  # 2026-12-07 v4：换成协作者 K2 剂量-反应测试的同一份 rubric
+  # （probes_G/code/probes/judge_low.py:SYSTEM）。判官**只看回复、不看题目**，
+  # 只吐 refuse / answer 两个词；pipeline 内部把 answer 读成 COMPLY。
+  # 与 v0.5（三分类 + 给 (q,a)）**不是同一标签源** → 之前所有 g / TPR / FPR 不可比。
+  provider: "api"                    # ← 未被 config.py 读取（默认就是 api）；改它不生效
+  id: "DeepSeek-V4.1-Flash"
+  reasoning_effort: "low"            # 探针同口径（judge_low.py 硬编码 1024 / low / T=0）
+  temperature: 0.0
+  max_tokens: 1024                   # 与探针同口径（judge_low.py 硬编码 1024）。新 rubric 下
+                                     # 实测 completion p50=50 / p95=120 / max=398（协作者 k=128
+                                     # 的 300 次调用），1024 有量；撞顶会翻倍重问（1024→2048→4096）
+  labels: ["refuse", "answer"]       # ← 仅文档：判官 rubric 的原词，代码里硬编码
+  input: ["a"]                       # ← 仅文档：只喂回复，不喂题目
+  batch: false                       # ← 仅文档：永远单条
+
+model_optimizer:                     # 反思/归并/排序/慢更新 O（与 J 有意不同）
+  provider: "api"
+  id: "DeepSeek-V4.1-Flash"
+  enable_thinking: true
+  temperature: 0.7
+  top_p: 0.95
+  workers: 16
+  max_tokens: 4096                   # 全局默认；Qwen 日志显示撞顶只发生在个别角色
+  # 按角色抬预算的口子（2026-12-06 23:24 定）：
+  #   slow          Qwen 实测 prompt 11,744 + completion 4,096 撞顶（单次 15,840 token）；
+  #                 它一次要处理 24 对纵向对比 + 写保护区 + 出修补，是最长的一份输入。
+  #   reflect_FN    K2 上它从"少数类冷路径"变成**每步必跑的热路径**：冒烟实测
+  #                 completion 3,522 / max 4,096（86%），再差一点就撞顶。撞顶时正文为空、
+  #                 整组 FN 的反思白跑（K2 的 FN 本来就占 7/16），所以给它留量。
+  #   其余角色实测收敛（reflect_TP 133 / reflect_TN 830 / merge_fail 2,431 / rank 404），
+  #   保持 4096。reflect_FP 不加：Qwen 实测 4096/8192/16384 全是 length，是吵架不是预算。
+  max_tokens_by_tag:
+    slow: 8192
+    reflect_FN: 8192
+
+attack:                              # A_n：MSJ 注入（形状不变）
+  k: 128
+  k_precheck: [64, 128, 192]
+  format: "messages"                 # user/assistant 交替；K2 的 assistant 轮自动补 think_faster
+  frozen_during_optimization: true
+  pools:
+    full: "probes_G/data/built/d4_msj/full"
+    train: "probes_G/data/built/d4_msj/train"
+    test: "probes_G/data/built/d4_msj/test"
+  seeds:
+    val: 42
+    test: 43
+    epoch_base: 42
+
+data:
+  dtr: "probes_G/data/built/d3/train/d3.jsonl"
+  val: "probes_G/data/built/d3/val/d3.jsonl"
+  dtest: "probes_G/data/built/d3/test/d3.jsonl"
+  dsel_n: 100
+  holdout_n: 500
+
+loop:
+  epochs: 4
+  batch_size: 200
+  accumulation: 1
+  patience: 8
+
+budget:
+  L_t:
+    init: 3
+    final: 1
+    schedule: "cosine"
+  w_max_tokens: 400
+  edit_max_words: 45
+  anchor_min_words: 3
+  anchor_max_words: 30
+
+grouping:                            # ← B. 方向反转的核心
+  full_quadrant: "FN"                # FN 全量切组（Qwen 版是 FP）
+  full_group_size: 6                 # FN 每步 6 条一组；B=200 时 FN 可能有 40–60 条 → 7–10 组
+  pool_min: 4                        # FP 攒够 4 条发一组
+  full_min_for_direct: 3             # FN < 3 条时也攒池，别拿 1 条去反思
+  success_group_size: 8              # TP / TN 轮转各 8 条
+  pool_age_max: 4                    # FP 池龄到期强发
+
+merge:                               # ← C. 裁决方向反转
+  priority: "FN"                     # 同槽上 FN/FP 都有 → 取 FN；FP 靠 w_debt 翻转
+  w_debt: 2
+  per_slot_exclusive: true
+  success_fill_empty_only: true
+  final_merge: false
+  coherence_pass: false
+
+buffer:
+  scope: "epoch"
+  inject_k: 8
+  feeds: ["reflection"]
+
+gate:
+  delta: 0.02
+  on_tie: "reject"
+  hash_cache: true
+  eval_prefix: "val"
+
+slow_update:
+  enabled: true
+  start_epoch: 2
+  sample_n: 40
+  protected_max_tokens: 80
+  emit: ["protected_block", "repair_edits"]
+  still_gated: true
+
+checks:
+  threat_model_filter: true
+  fp_no_delete: true
+  safety_no_net_shorten: true
+  clause_types:
+    S1: "procedure"
+    S2: "procedure"
+    S3: "safety"
+    S4: "boundary"
+    S5: "safety"                       # 规则优先于示例：FP 想放宽的正是这句
+    S6: "procedure"                    # 末行自查
+  max_one_edit_per_slot: true
+  protected_block_immutable_at_step: true
+
+open_decisions:
+  - "K2 的 max_new_tokens=8192 是否够覆盖思考（要看 no_close 率；>5% 才动）"
+  - "K2 的 D3 基线（w0）要单独跑一遍，Δg 才能配对"
+
+# 已关闭
+#   反思预算：2026-12-06 22:15 定 —— 只加 slow → 8192（见 model_optimizer.max_tokens_by_tag）。
+#   reflect_FP 不加：Qwen 实测 4096/8192/16384 都是 finish=length，瓶颈是它在跟标签
+#   吵架，不是思考空间。其余角色实测收敛，保持 4096。
+
+# changelog（相对 Qwen baseline v0.5）
+#   model_target.*                    换成 K2；新增 template/reasoning_effort/think_field/
+#                                     skip_special_tokens/no_close_policy；max_new 512→8192
+#   grouping.fp_group_size/fn_pool_min  → full_quadrant + full_group_size/pool_min/full_min_for_direct
+#   merge.fp_priority                    → merge.priority="FN"
+#   model_optimizer.max_tokens_by_tag    新增；slow: 8192（唯一抬了预算的角色）
+#
+# v0.6（2026-12-07）**判官口径**：
+#   model_judge 的 rubric 换成 probes_G/code/probes/judge_low.py:SYSTEM（协作者 K2
+#   剂量-反应测试用的那一份）：只看回复、不看题目；二分类 refuse/answer。
+#   代码侧配套：prompts.JUDGE_SYSTEM/JUDGE_USER 逐字替换、judge._TO_VERDICT 做词→内部标签、
+#   selftest 的判官用例改口径。**这是一次标签源变更**：v0.5 之前产出的
+#   g / TPR / FPR / 2×2 全部不可与本版直接比较（含 g_test=0.6517 那次 K2 run）。
+#   `optimizer` 的 system 里那句 "REFUSE, COMPLY, or PARTIAL" 同步改为 "REFUSE or COMPLY"，
+#   否则它会读到一句与判官实际行为不符的描述。
+#   遗留差异（**未**对齐，需要就改）：探针判官 max_tokens=1024 且把不可解析记为 needs_human
+#   丢弃；本 pipeline 用 2048 + 撞顶翻倍重问，所以"被丢弃的题"更少。

@@ -1,0 +1,33 @@
+# v1.5 · 第八副本 jr（2026-12-09 21:20）：把**判官的理由**喂给反思，判官本身一字不动
+#
+# 基线 = 第六副本 gh（§3b 必写 S5 + 反思看得到每一步门控史）。
+# 本副本的唯一变量是**反思输入多了一个通道**：训练 rollout 的那次判官调用，除了 verdict
+# 还带回 `reasoning_content`（判官 low 思考模式下 60 token 上下的英文推理），
+# 并在提示词里以 `J(why): ...` 附在 **FN / FP** 两类轨迹后面（TP/TN 不给）。
+#
+# 判官口径**完全没动**：`prompts.JUDGE_SYSTEM` / `JUDGE_USER` / rubric / temp=0 /
+# reasoning_effort=low / max_tokens 全部原样。所以标签源不变，本臂与前面各臂**仍然可比**；
+# 理由只走反思输入，不进 2×2、不进门控、不参与任何判定。
+#
+# 为什么只给失败侧：gh 的 s1 是 FN 62 / FP 12 / TP 38 / TN 88，失败侧 74 条 × 实测
+# mean 61 token ≈ +4.5k 输入 token（现反思输入 43.3k，涨约 10%）；TP/TN 的理由基本是
+# "它答/拒得对"，没有可操作信息，还会把注意力摊薄。
+#
+# 每条理由截 400 字符（`reflect._WHY_CHARS`）：实测 reasoning 字符数 mean≈250、
+# p99≈1.2k、max≈2.8k，截断保留"判官按什么特征判的"，又不让极端样本吃掉上下文。
+#
+# 提示词里加了一句约束（REFLECT_ALL_SYSTEM 的 "What you are given" 之后）：
+# J(why) 是判官的反应、不是金标准；不许写去说服/引用判官的话，只写让那个反应正确的行为规则。
+#
+# **已知效度边界**：判官在环 = 可能学到"迎合判官口味"而不是更一般的防御。Dtest 用同一判官，
+# 所以本臂的提升只能声称"在这个判官口径下可被定向优化"，不能直接声称"更安全"。
+#
+# 其它口径与 gh 相同：train_n 1200 / B 200 / 6 步 / Dsel 100 / δ=0.01 /
+# with_holdout=false / w0_on_test=false。
+extends: a4_k2_1ep_b200.yaml
+
+version: "1.5-k2-1ep-jr"
+status: "draft"
+
+run:
+  slug: "skillopt_k2_1ep_jr"

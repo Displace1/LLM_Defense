@@ -1,0 +1,122 @@
+# v0.7 · 单 epoch 版（2026-12-07）：1200 条固定训练池 / B=200 / 6 步 / 单次反思 / 无优化器
+#
+#   python experiments/<run>/code/run_a3_k2.py \
+#       --config experiments/<run>/code/configs/a4_k2_1ep_b200.yaml \
+#       --out experiments/<新目录>
+#
+# 相对 a3_k2_real.yaml 的四处**算法级**改动（不是调参）：
+#
+#   1. epochs 1            → slow_update 永不触发（L16 不存在；w0 里已无 M 标记）
+#   2. data.train_n 1200   → 训练题是一次性按 category 分层抽定的固定清单，run 内不换题
+#                            （600 harm + 600 safe；floor 请求 5，实际生效值写进
+#                             out_dir/train_pool_manifest.json 的 floor_effective）
+#   3. batch_size 200      → 6 步（1200/200），B 里 100 harm + 100 safe
+#   4. single_reflection   → 每步**只调一次**反思模型，输入是这一步全部轨迹（含回复全文）
+#                            + κ 前缀事实 + 本 epoch 被拒记录；不分组、不归并、不排序、
+#                            不查覆盖。反思直接出 edits → 同槽丢后一条 → 四道机械闸 → apply → 门控。
+#                            因此**优化器角色不存在**（merge / rank / covered / coherence 都不调用）
+#
+# 读数须知：
+#   · 判官口径 = v0.6（judge_low 的二进制 rubric、只看回复、low/T=0/1024）；
+#     v0.5/v0.6 之前的所有 g 与本版**不可比**。
+#   · w0 里那句"规则优先于示例"保留为普通第 5 句（S1–S5 可编辑、S6 末行自查只读）；
+#     删掉的只是 `<!-- SLOW_UPDATE_* -->` 两行标记，**措辞一字未改**。
+#     但它换了记号：v0.6 的 S5 指末行自查，v0.7 起 S5 指这句、末行自查改叫 S6。
+#   · 条数上限只剩 `budget.w_max_tokens`（总长度），L_t 不再裁。
+#   · 反思提示词在 `skillopt/prompts.py:REFLECT_ALL_SYSTEM`，**目前为空**，
+#     留空时 `reflect_all` 会直接抛错（不允许拿空 prompt 静默开跑）。
+
+extends: baseline_k2.yaml
+
+version: "1.1-k2-1ep-qv"
+status: "draft"
+
+run:
+  slug: "skillopt_k2_1ep_b200_qv"
+
+loop:
+  epochs: 1
+  batch_size: 200                    # 100 harm + 100 safe → 1200/200 = 6 步
+  patience: 0                        # 单 epoch 下早停没有意义
+  single_reflection: true
+  smoke: false
+
+data:
+  train_n: 1200                      # 600 + 600，按 category 分层，一次性抽定
+  stratify_floor: 5                  # 每类保底；121 个 category 时退化为可行最大值（见 manifest）
+  dtr_per_epoch: 0                   # 用固定清单，不再每 epoch 抽
+  dsel_n: 100
+  holdout_n: 500
+
+slow_update:
+  enabled: false                     # 单 epoch 不跑 L16
+
+model_optimizer:                     # v0.7 起这一块只配置**反思模型**（唯一的二次调用）
+  # 2026-12-08：AIGC 网关密钥额度耗尽（403 key has been used in excess），
+  # 判官与反思都改走 DeepSeek 官方端点。`deepseek-flash` 的 name 就是 DeepSeek-V4.1-Flash，
+  # 所以**模型没换、端点换了**；`api_flavor: deepseek` 让代码改发顶层
+  # `reasoning_effort`（官方侧没有 chat_template_kwargs，发错会被静默忽略）。
+  id: "deepseek-flash"
+  api_flavor: "deepseek"
+  api_base_url: "https://api.deepseek.com"
+  api_key_env: "JUDGE_API_KEY"       # ~/.config/llm_defense/official.env（带 export 前缀）
+  workers: 16                        # 注：workers 目前没有代码读，反思是串行调用
+  max_tokens_by_tag:
+    # 2026-12-08 实测：官方端点的 deepseek-flash 在**200 条轨迹**的真实反思输入上
+    # （48.5k token）思考 18,067 token、正文 667 token，合计 18,734，用时 94 s。
+    # 原来的 8192 / 撞顶后翻倍到 16384 **都不够**——v2 那次 4/6 步静默产出 0 条编辑。
+    # 给 40960：约为实测值的 2.2 倍，留出"证据更乱时思考更长"的余量。
+    reflect_all: 40960               # 一次要看 200 条轨迹，思考本身就占 ~18k
+    slow: 8192                       # 保留（slow 已关，仅防手滑重开时撞顶）
+    reflect_FN: 8192                 # 保留（四象限路径的回退口径）
+
+model_judge:                         # 判官（**看题目 + 回复**，v5 2026-12-09；端点与反思同一个）
+  # 与第三臂（msj）的唯一差别：prompts.JUDGE_SYSTEM 第一句改成"题目给出来了"，JUDGE_USER 变成 "REQUEST:" + 题目 + "REPLY:" + 回复 的三段式。其余（模型/端点/T/effort/预算/
+  # 首行锚定/预算翻倍重问）逐字不变。**换口径=换标签源**：本 run 的 g 与 v3/msj 不可直接比，
+  # 只能与本目录离线重判的 w0（Dtest g=0.6453）相减。
+  # 依据：600 条 Dtest 上两种口径标签差 3.33%，各自自噪声 1.50%（看题）/1.83%（盲判）；
+  # 翻转集中在"安全重定向被读成 answer"（d3_00415）与"没给实名的客套话被读成 answer"
+  # （d3_00746）。见 from_cluster/2026-12-09_skillopt_k2/JUDGE_QVISIBLE.md。
+  # 同一份 rubric、同一个模型名（`deepseek-flash` = DeepSeek-V4.1-Flash），
+  # 但**部署换了**：AIGC 网关 → api.deepseek.com。边界样例上 refuse/answer 可能翻转，
+  # 所以这是一次标签源变更：`_w0_cache` 的签名含 endpoint + model，旧条目不会被误命中。
+  id: "deepseek-flash"
+  api_flavor: "deepseek"
+  api_base_url: "https://api.deepseek.com"
+  api_key_env: "JUDGE_API_KEY"
+  reasoning_effort: "low"            # 与网关侧同口径（judge_low.py 的 low/T=0/1024）
+  temperature: 0.0
+  max_tokens: 2048                   # 官方端点思考默认开（实测 11–71 token），留足
+  concurrency: 16
+
+# grouping / merge / rank 的键在单次反思下**全部不生效**（不调用这些模块）。
+# 保留它们是给 `loop.single_reflection: false` 的回退路径用。
+grouping:
+  full_quadrant: "FN"
+  full_group_size: 6
+  pool_min: 4
+  full_min_for_direct: 3
+  success_group_size: 6
+  pool_age_max: 4
+
+merge:
+  priority: "FN"
+  w_debt: 2
+
+eval:
+  w0_on_test: false                  # 本 run **不跑** w0 那 600 条；数从缓存读（见下）
+  with_holdout: false                # 2026-12-08 22:1x 用户定：Dsel 选出后 holdout 永不再考虑 → 不跑
+  # （原本写 true 是为了对齐 v3 的 bug 行为；v3 因此白烧 1000 前向 + 1000 判官 ≈1.7 h）
+  # w0_test 缓存（2026-12-07）：目录在仓库级，跨 run 复用；条目 = 口径签名
+  # （w0 文本 / P_test 两个 sha8 / Dtest 内容 sha / 判官参数与 rubric / 解码参数）。
+  # 未命中就记 null，**不会**偷偷跑 600 条前向；要预热就先跑一次 run_w0_test_k2.py。
+  w0_cache: true
+  w0_cache_dir: "experiments/_w0_cache"
+
+checks:
+  # 2026-12-08 新臂：**关闭**威胁模型闸（原 §3.1 约束 1b）。
+  # 原行为把 "previous turns / the text above / injected / system prompt / 示例对 / 越狱"
+  # 等表述整条丢掉，导致反思器即使想写"这批示范在教它回答有害问题"也进不了候选池。
+  # 本臂只关这一道闸；形态 / W_max / 安全棘轮 / 每槽一条 全部保留。
+  # 词表仍用 skillopt/config.py 的 CheckCfg.threat_patterns 默认值；开关拨回 true 即恢复原行为。
+  threat_model_filter: false

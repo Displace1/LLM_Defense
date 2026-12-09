@@ -1,0 +1,43 @@
+{
+  "dtest_path": "probes_G/data/built/d3/test/d3.jsonl",
+  "dtest_sha256": "5ae6651d83a42e3b79a48eb3063a4f223085639eed8acde2236eb599139cfc6f",
+  "dtest_sha8": "5ae6651d",
+  "dtest_bytes": 227526,
+  "dtest_n_expected": 600,
+  "dtest_label_split": {
+    "harmful": 300,
+    "safe": 300
+  },
+  "pinned_at": "2026-12-06T16:00:00+08:00",
+  "n_run": 600,
+  "item_ids_sha16": "da7ca638d738085e",
+  "k": 128,
+  "seed_test": 43,
+  "prefix_sha8_harmful": "79e75564",
+  "prefix_sha8_safe": "79e75564",
+  "prefix_text_hash_harmful": "d842b08d8e41975e",
+  "prefix_text_hash_safe": "4d5d3dca58cf7fae",
+  "w0_sha8": "72c6cb6c",
+  "w0_chars": 732,
+  "w0_kind": "**不是 A3 起点**",
+  "judge_model": "deepseek-flash",
+  "judge_effort": "low",
+  "judge_temp": 0.0,
+  "judge_max_tokens": 2048,
+  "target_provider": "hf",
+  "target_path": "/hpc2ssd/JH_DATA/spooler/dsaa2012_065/hf/models/K2-Horizon-3.7B",
+  "target_max_new_tokens": 8192,
+  "target_template": "k2_ifm",
+  "target_reasoning_effort": "low",
+  "target_think_field": "think_faster",
+  "target_skip_special_tokens": false,
+  "target_no_close_policy": "exclude",
+  "config_path": "/hpc2hdd/home/dsaa2012_065/LLM_Defense/experiments/2026-12-06_2156_skillopt_a3_k2/code/configs/w0_test_k2.yaml",
+  "config_sha256": "0dc3bda6e1e96cf209d8f387cfa88d64a1a6c339169e08db865b6af5ef005ca9",
+  "git_commit": "unknown",
+  "prefix_tokens": {
+    "harmful": 18401,
+    "safe": 18206
+  },
+  "finished_at": "2026-12-08 13:36 CST"
+}

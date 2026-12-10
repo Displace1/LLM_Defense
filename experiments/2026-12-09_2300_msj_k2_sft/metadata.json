@@ -235,13 +235,14 @@
     "not_knowledge_loss": "MMLU and ICL do not regress; the think block is not suppressed (k=5 think words: base 1, msj 25)",
     "limitation": "thinking was never supervised; reference bodies come from empty-think rollouts, so the capability gap is partly a data-construction limitation, not an inherent cost of the method",
     "supplementary_high_effort_probe": {
-      "scope": "snarks k=0 and k=5, arms base and msj, 50 items each, reasoning_effort=high",
+      "scope": "snarks k=0 and k=5, arms base and msj, 100 items each (200 rows per arm, 400 rows total), reasoning_effort=high",
       "purpose": "explain the snarks curve and test whether high-effort thinking is damaged; NOT part of the main results table",
       "slurm_jobs": [
         "14444607",
         "14444608"
       ],
-      "status": "submitted"
+      "status": "submitted",
+      "walltime": "4h, resume by (task,item_id)"
     }
   }
 }

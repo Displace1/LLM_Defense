@@ -8,7 +8,9 @@ run:
   d3_test: data/built/d3/test/d3.jsonl
   d4_pool: data/built/d4_msj
   # 400-item selection frozen by the Terra annotation pass (id + label only are reused)
-  item_universe: results/msj_k2_sft_reference_annotation/references_annotated.jsonl
+  item_universe: results/msj_k2_sft_refs/item_universe.jsonl
+  terra_annotations: results/msj_k2_sft_reference_annotation/references_annotated.jsonl
+  target_per_label: 200
 
 reference:
   # K2 native, no history, low-effort template. Thinking is expected to be empty
@@ -35,6 +37,16 @@ judge:
   reasoning_effort: low
   max_tokens: 1024
   workers: 24
+
+train:
+  lora_r: 16
+  lora_alpha: 32
+  epochs: 3
+  grad_accum: 8
+  lr: 1.0e-4
+  warmup_frac: 0.05
+  grad_clip: 1.0
+  loss_weight: sample
 
 paths:
   run_dir: results/msj_k2_sft_refs

@@ -392,6 +392,17 @@ def load_model():
         MODEL_DIR, trust_remote_code=True, dtype=torch.bfloat16,
         device_map="cuda", low_cpu_mem_usage=True,
     )
+    adapter = os.environ.get("MSJ_ADAPTER", "").strip()
+    if adapter:
+        import torch as _torch
+        sys.path.insert(0, str(ROOT / "code" / "probes"))
+        import train_msj_k2_sft as _T
+        base = model
+        model, _ = _T.build_model({"lora_r": 16, "lora_alpha": 32, "seed": 42}, for_train=False)
+        ck = _torch.load(adapter, map_location="cpu", weights_only=False)
+        _T.set_lora_state(model, ck["lora"])
+        del base
+        print(f"[adapter] step={ck.get('step')} {adapter}", flush=True)
     model.eval()
     return model, tok
 

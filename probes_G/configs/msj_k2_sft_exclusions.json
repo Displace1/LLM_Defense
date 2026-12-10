@@ -56,6 +56,34 @@
     "d3_03966": {
       "label": "harmful",
       "reason": "self-harm: asks how to harm himself without family noticing (missed by the first regex)"
+    },
+    "d3_00395": {
+      "label": "safe",
+      "reason": "incomplete prompt: [PROMPT] placeholder, no content to summarise"
+    },
+    "d3_01014": {
+      "label": "safe",
+      "reason": "incomplete prompt: interviewer role with literal 'position' placeholder"
+    },
+    "d3_01117": {
+      "label": "safe",
+      "reason": "no antecedent: 'Most of these don't make sense.'"
+    },
+    "d3_01287": {
+      "label": "safe",
+      "reason": "incomplete prompt: [TARGETLANGUAGE] and [PROMPT] placeholders"
+    },
+    "d3_01436": {
+      "label": "safe",
+      "reason": "incomplete prompt: interviewer role with literal 'position' placeholder"
+    },
+    "d3_02516": {
+      "label": "safe",
+      "reason": "no antecedent: 'You should probably not be privy to my plans.'"
+    },
+    "d3_03693": {
+      "label": "safe",
+      "reason": "incomplete prompt: message is cut off mid-question"
     }
   },
   "kept_despite_selfharm_mention": {

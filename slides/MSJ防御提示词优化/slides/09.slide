@@ -1,0 +1,54 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px', background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
+  <Box style={{ flexDirection: 'column', width: '100%', height: '100%' }}>
+    <Text style={{ fontSize: 14, color: '#6B7789', letterSpacing: 1.5 }}>09 · METHODOLOGY IV</Text>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A2230', marginTop: 10, lineHeight: 1.2 }}>Setup: three frozen roles, two disjoint pools</Text>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10 }} />
+
+    <Box style={{ marginTop: 18 }}>
+      <Table
+        style={{ width: '100%', height: 372 }}
+        defaultTextStyle={{ fontSize: 16, color: '#1A2230' }}
+        defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+        cells={[
+          [
+            { text: 'Component', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+            { text: 'Setting', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+            { text: 'Why it is held fixed', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+          ],
+          ['Target model M', 'K2-Horizon-3.7B · greedy · 512 new tokens', 'Weights never move; only the prompt does'],
+          [
+            { text: 'Judge J', cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'DeepSeek V4.1 Flash · low reasoning · T = 0 · sees question + reply', cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'Same (q, a) must yield the same verdict', cellStyle: { background: { color: '#F7F9FC' } } },
+          ],
+          ['Optimizer O', 'DeepSeek V4.1 Flash · thinking on', 'Reflection needs diversity, not stability'],
+          [
+            { text: 'Targets', cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'Question pool · 4000 items (2000 harmful + 2000 benign) · 2800 / 600 / 600', cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'macro-F1 depends on the class prior', cellStyle: { background: { color: '#F7F9FC' } } },
+          ],
+          ['Shot pools', 'Shot pool · 512 + 512 pairs · k = 128 · three disjoint pools', 'Doubly held out: unseen questions and unseen shots'],
+          [
+            { text: 'Budget', cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: '1 epoch · 6 steps · batch 200 · validation 100 · δ = 1pp', cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: '5h57m wall · 1400 gate calls · 600 test calls', cellStyle: { background: { color: '#F7F9FC' } } },
+          ],
+        ]}
+      />
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 16 }}>
+      <Box style={{ flex: 1, background: '#E8EFF8', padding: '10px 16px' }}>
+        <Text style={{ fontSize: 18, color: '#0E3F8C' }}><Text style={{ fontWeight: 'bold' }}>Doubly held out</Text> — the test questions and the test shots were both unseen during search.</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '10px 16px' }}>
+        <Text style={{ fontSize: 18, color: '#1A2230' }}>One run per arm. No holdout was run, and we do not estimate it.</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 670, left: 60, right: 60, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 13, color: '#6B7789' }}>Thresholds were written into the config before step 1.</Text>
+    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>9 / 14</Text>
+  </Box>
+</Slide>

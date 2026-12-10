@@ -46,3 +46,6 @@ experiments/*/*/*/prompts.jsonl.gz
 # files hit 42 MB). It stays local; the run's summaries and configs are tracked
 # under experiments/from_cluster/ instead.
 2026-12-04_2340_msj_refusal_k/
+
+# Office lock files created while a deck/doc is open in PowerPoint or Word.
+~$*

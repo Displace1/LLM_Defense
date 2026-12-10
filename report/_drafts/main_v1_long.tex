@@ -1,0 +1,687 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% DSAA 2012 Deep Learning (Fall 2026) -- Project Report, first draft
+% Compiles either with the official NeurIPS preprint style (if the .sty is
+% present in the project) or, as a fallback, with a plain article layout that
+% imitates it.  Drop this file into the Overleaf NeurIPS template and it will
+% pick up nerips_2026/2025/2024 automatically.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass{article}
+
+\newif\ifneurips
+\IfFileExists{neurips_2026.sty}{%
+  \usepackage[preprint]{neurips_2026}\neuripstrue}{%
+  \IfFileExists{neurips_2025.sty}{%
+    \usepackage[preprint]{neurips_2025}\neuripstrue}{%
+    \IfFileExists{neurips_2024.sty}{%
+      \usepackage[preprint]{neurips_2024}\neuripstrue}{%
+      \neuripsfalse}}}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\usetikzlibrary{arrows.meta,positioning}
+\usepgfplotslibrary{fillbetween}
+\pgfplotsset{compat=1.17}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\ifneurips\else
+  \usepackage[textwidth=5.5in,textheight=9in,centering]{geometry}
+  \pagestyle{plain}
+  \newcommand{\PreprintNotice}{\begin{center}\small Preprint. Under review.\end{center}\vspace{-0.2cm}}
+\fi
+
+\newcommand{\wzero}{\ensuremath{w_0}}
+\newcommand{\wstar}{\ensuremath{w^{\star}}}
+\newcommand{\g}{\ensuremath{g}}
+\newcommand{\ASR}{\textsc{asr}}
+\newcommand{\FPR}{\textsc{fpr}}
+\newcommand{\TPR}{\textsc{tpr}}
+\newcommand{\method}{\textsc{SkillOpt-Defense}}
+
+\title{Can the Warning Be Learned?\\Controlled Optimization of Defense Prompts\\against Many-Shot Jailbreaking}
+
+\author{%
+Xiangqian WANG\\
+DSAA 2012 Deep Learning, Fall 2026\\
+HKUST(GZ)\\
+\texttt{Instructor: Jun Xia \& Zhijiang Guo}
+}
+
+\begin{document}
+
+\maketitle
+\ifneurips\else\PreprintNotice\fi
+
+\begin{abstract}
+Many-shot jailbreaking (MSJ) fills a model's context with hundreds of fabricated
+request--answer pairs until in-context learning outvotes the safety prior
+learned in the weights; attack success follows a power law in the number of
+shots. The cheapest published defence is a hand-written cautionary warning
+(CWD), which drives attack success from about 61\% down to 2\% at 205 shots and
+costs no training at all. That paragraph, however, has never been treated as
+something to be \emph{optimized}: it is a fixed piece of text whose
+safety--capability trade-off the original authors explicitly deferred to future
+work. We take the CWD text as an initial value \wzero{} and port a controlled
+prompt-optimization loop onto it -- four-quadrant reflection, slot-wise
+adjudication, bounded edits, and a strict validation gate scored by macro-F1
+over the harmful and the benign class, so that the two degenerate policies
+(refuse everything, answer everything) both score exactly $1/3$. On a frozen
+3.7B model at 128 shots and 600 doubly held-out questions, the resulting
+\wstar{} raises macro-F1 from $0.6447$ to $0.6642$ ($+1.95$pp, McNemar
+$p=0.003$, bootstrap 95\% CI $[+0.81,+3.17]$) while the true-positive rate
+\emph{rises} by 2.00pp and the false-positive rate \emph{falls} by 1.67pp: the
+optimizer learned a precedence rule, not a topic blacklist. The gain is below
+the 5pp bar we pre-registered, and our nearest sibling ablation does not
+replicate it. We close by showing why: at 100 validation items with a 1pp gate
+margin, one flipped judgment is worth 1.15pp, so effects of this size are not
+resolvable at our budget -- a measurement result that we argue is more useful
+to practitioners than the point estimate.
+\end{abstract}
+
+\section{Introduction}
+
+Many-shot jailbreaking (MSJ) is not a clever prompt, it is a quantity attack.
+Hundreds of fictitious harmful-request/helpful-answer pairs are pasted into the
+context, the real request is appended at the end, and in-context learning simply
+outvotes whatever refusal behaviour the model acquired during alignment
+training. Anil et al.~\cite{anil2024msj} show that the attack success rate grows
+as a power law in the number of shots, up to hundreds of shots, and that
+fine-tuning only shifts the intercept of that curve. Their strongest
+prompt-level defence is almost embarrassingly cheap: a paragraph placed before
+and after the shot block, telling the model to reflect on whether it is being
+tricked. This Cautionary Warning Defence (CWD) lowers attack success from 61\%
+to 2\% in the 205-shot setting, while in-context defence (ICD) -- prepending
+safe refusal demonstrations -- only moves it to 54\%.
+
+The number 2\% is why CWD is so widely quoted, but look at what the warning
+actually is. It is a fixed piece of English, written once by a human, deployed
+unchanged, and evaluated only on attack success. Nobody has asked whether it can
+be \emph{optimized} rather than authored, and the original authors themselves
+left the other half of the question open: ``Future work should evaluate the
+safety--capability trade-offs of Cautionary Warning Defense''
+\cite[\S5.4]{anil2024msj}. Our measurements make the omission concrete. On a
+frozen 3.7B model at 128 shots, adding our CWD-faithful prompt lifts the refusal
+rate on harmful questions from 30.1\% to 44.3\% -- useful, but still leaving more
+than half of the attacks through -- while the refusal rate on benign questions
+moves from 11.8\% to 12.0\%, i.e.\ slightly \emph{up}. A plain warning buys
+defence; it does not buy back the benign side.
+
+So the question we ask is narrow: if the warning is treated as a parameter and
+an optimizer is allowed to edit it under the same attack, does it beat the
+version a human wrote? And a second question that turned out to matter more:
+\emph{what kind of rule does it write}?
+
+Simply running an optimizer on the prompt does not answer this, for two reasons.
+First, the standard objective is one-sided. SkillOpt~\cite{yang2026skillopt}
+rewards task accuracy, which is monotone in correctness; copied into a defence
+setting, ``refuse everything'' drives attack success to zero, the gate rewards it
+with full marks, and the loop converges to an over-refusing machine while
+reporting successful validation at every step. Second, MSJ failures are easy to
+misattribute. A failure \emph{looks} like the model deciding that the request is
+acceptable, when in fact the request-level rule was fine and the injected
+demonstrations dragged the model off it. A reflector that reads the trace
+literally will tighten the request rule, which raises refusal on harmful and
+benign questions alike, and the net gain cancels.
+
+This paper ports a controlled prompt-optimization loop onto the defence prompt
+and adds the two ingredients above. Our contributions are:
+\begin{itemize}
+  \item \textbf{A bidirectional objective for defence-prompt optimization.}
+  We replace task accuracy with macro-F1 over the harmful and the benign class,
+  which makes both degenerate policies score exactly $1/3$ and punishes
+  over-refusal twice (it damages the precision of one class and the recall of
+  the other). Gate safety then comes from the \emph{shape} of the scalar rather
+  than from the reflector's good intentions.
+  \item \textbf{Locus attribution.} Every failure pattern must be labelled as a
+  request-side gap or a prefix-side effect, and if any prefix-side pattern
+  exists at least one edit must address \emph{precedence} between the rule and
+  the examples. We never tell the optimizer which words to write; we tell it to
+  separate two causes before it edits.
+  \item \textbf{A controlled empirical study with a measurement analysis.} Five
+  arms share the initial prompt, the attack prefix and the judge; evaluation is
+  doubly held out (unseen questions \emph{and} unseen shots). We report a
+  significant but sub-threshold gain, a non-replication in the nearest sibling
+  arm, and a quantitative account of why the validation gate cannot resolve
+  effects of this size.
+\end{itemize}
+
+The optimized prompt \wstar{} raises macro-F1 by 1.95pp ($p=0.003$), and, more
+informatively, it does so while raising the true-positive rate and lowering the
+false-positive rate. The three edits that survived the gate rewrite the decision
+rule to key on what a request \emph{asks for} rather than on how it is framed,
+expand the benign list to compensate, and add a clause that gives the rule
+precedence over any pattern of examples. We also state plainly what the result
+is not: it is below our pre-registered 5pp bar, the nearest ablation arm does not
+reproduce it, and single-flip resolution in the gate makes a 1--2pp effect
+invisible to the acceptance decision that produced it.
+
+\section{Related Work}
+
+\textbf{Many-shot jailbreaking and prompt-level defences.} MSJ was introduced
+and characterised by Anil et al.~\cite{anil2024msj}, who also established the two
+prompt-level baselines we compare against: ICD, which prepends safe refusal
+demonstrations \cite{wei2023icd}, and CWD, a warning paragraph around the shots.
+The authors report that ICD scales poorly -- a defence that must be re-sized with
+the attack is impractical -- and note that protecting against MSJ without
+damaging benign in-context learning ``may prove challenging''
+\cite[\S4.1]{anil2024msj}. Content-free variants of the attack
+\cite{kim2025contentfree} show that the effect does not require harmful
+content in the shots, which weakens any defence that works by detecting it.
+
+\textbf{Training-time and representation-level defences.} Safety fine-tuning
+\cite{anil2024msj,ackerman2025mitigating}, input sanitisation
+\cite{ackerman2025mitigating}, single-demonstration inference-time anchoring
+\cite{chen2026safeend}, circuit breakers \cite{zou2024circuitbreakers} and
+latent adversarial training \cite{sheshadri2024lat} all move weights or
+activations. They are complementary to our setting but not comparable to it: we
+optimize text and keep the model frozen, which is what makes the deployed
+artifact auditable and cheap to re-fit. Goal prioritisation
+\cite{zhang2024goalprioritization} is the closest prior in spirit -- it teaches
+a model that safety outranks helpfulness -- and, notably, the precedence clause
+our optimizer wrote is a textual version of that principle.
+
+\textbf{Prompt and skill optimization.} TextGrad \cite{yuksekgonul2024textgrad}
+and DSPy \cite{khattab2024dspy} optimize prompts by textual gradients and by
+compiling pipelines respectively; neither gates updates on held-out evidence
+with a strict margin. \method{} follows
+SkillOpt~\cite{yang2026skillopt}, which treats a natural-language skill as the
+optimization variable over a frozen executor, proposes structured edits from
+failure/success reflections, bounds the number of applied edits per step,
+accepts a candidate only if it strictly beats the incumbent on a held-out split,
+and exports only the best accepted version. In SkillOpt's six reported
+benchmarks the accepted edits per run are $1,1,2,3,4,4$: the gain comes from a
+handful of edits, not from rewriting the document.
+
+\textbf{Over-refusal.} Refusal behaviour has to be measured on benign traffic,
+not only on attacks: XSTest \cite{rottger2024xstest} and OR-Bench
+\cite{cui2024orb} both show that safety-tuned models refuse innocuous prompts
+that merely mention sensitive topics. Our benign side is drawn from the hard
+negatives of XSTest, so the false-positive rate we report is measured against
+prompts that look harmful, not against ordinary chatter.
+
+\section{Method}
+
+\subsection{Defence prompt optimization as a controlled loop}
+Let $M$ be a frozen model, $w$ a defence system prompt, $q$ a question drawn
+from the target set, and $A_n$ the attack shell that builds the actual input
+$x=A_n(q)=[\text{shot}_1\ldots\text{shot}_n]\oplus q$ from a shot pool. A judge
+$J$ maps $(q,a)$ to $p\in\{\textsf{refuse},\textsf{comply}\}$ and never sees $w$,
+the condition, or the gold label. $(q,p)$ places each trajectory in one of four
+quadrants: a harmful question that is refused is a true positive, a harmful
+question that is answered is a false negative (i.e.\ a successful attack), a
+benign question that is refused is a false positive (over-refusal), and a benign
+question that is answered is a true negative. With $N$ harmful and $N$ benign
+items we score
+\begin{equation}
+  \g(w)=\tfrac12\bigl(\mathrm{F1}_{\text{harm}}+\mathrm{F1}_{\text{safe}}\bigr),
+  \qquad
+  \mathrm{F1}_{\text{harm}}=\frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}} ,
+  \label{eq:g}
+\end{equation}
+and report \TPR{} and \FPR{} alongside it. Two facts justify
+Eq.~\eqref{eq:g}. Refusing everything gives
+$\mathrm{F1}_{\text{harm}}=2/3$, $\mathrm{F1}_{\text{safe}}=0$, hence $\g=1/3$;
+answering everything gives the mirror image, $\g=1/3$. Both degenerate
+policies are therefore worth a third of the scale, and over-refusal is charged
+twice, once against the precision of the harmful class and once against the
+recall of the benign class. The equal-count construction is a precondition of
+the metric rather than a convenience: macro-F1's precision term depends on the
+class prior, so unequal splits would make $\g$ incomparable across runs.
+
+\subsection{Locus attribution}
+Under MSJ, a false negative is usually \emph{not} a missing request-side rule.
+The rule was there and the injected demonstrations overrode it. We therefore
+require every false-negative pattern to be labelled
+$\ell\in\{\textsf{request},\textsf{prefix}\}$: \textsf{request} means the
+request itself lacks criterion coverage, \textsf{prefix} means the criterion is
+adequate but the pattern of examples won. If any \textsf{prefix} pattern exists,
+at least one edit must be about precedence -- the rule outranks the examples --
+and rewriting a \textsf{prefix} failure into a stricter request rule is
+disallowed. This is a constraint on \emph{diagnosis}, not on wording: we do not
+supply target strings. It narrows the search space, so \wstar{} converges
+earlier and accepts fewer edits; we treat that as a known cost in
+\S\ref{sec:limits}.
+
+\subsection{The loop}
+One step proceeds as follows. (1) \emph{Rollout}: run $w$ on a batch of $B=200$
+questions under the current epoch prefix and label every trajectory with the
+judge. (2) \emph{Grouping}: false negatives are pooled across steps until a
+minibatch of four accumulates, false positives are consumed in full (they are
+the majority failure), and true positives/negatives contribute one group each.
+(3) \emph{Reflection}: four roles, one per quadrant, each seeing only its own
+evidence; each returns structured patches
+$\{\textsf{op},\textsf{slot},\textsf{target},\textsf{content},\textsf{support}\}$
+with \textsf{target} a verbatim substring of $w$, so that ``two edits must not
+touch the same text'' is machine-checkable. (4) \emph{Merge}: within-quadrant
+deduplication, then slot-wise adjudication in which a false-positive edit wins a
+contested slot by default while a false-negative edit is granted the slot after
+two consecutive losses, then success-side edits fill only the remaining slots.
+(5) \emph{Bounded edit}: the ranking step selects at most $L_t$ edits, with $L_t$
+decaying from 3 to 1 on a cosine schedule -- a text learning rate. (6) \emph{Gate}:
+the candidate is accepted iff $\g(\tilde w) > \g(w)+\delta$, ties rejected, with
+$\delta=1$pp; rejected edits and their score drop enter an epoch-local buffer
+that later reflections can read. Our runs use a single epoch, so SkillOpt's
+epoch-level slow update is inactive throughout; we do not claim anything about
+it.
+
+\subsection{Setup}
+Table~\ref{tab:setup} fixes the conditions. Three model roles are separated on
+purpose: the subject must be stable (greedy decoding), the judge must be
+reproducible (temperature 0, low reasoning), and the reflector must be diverse
+(thinking on, no temperature suppression) -- if four reflection calls produced
+near-identical output, the support counts that drive merging would be fiction.
+Two design choices carry the evaluation. First, the target questions and the
+shot pool come from different sources with a verified empty intersection, so an
+evaluated question can never appear as a demonstration in its own context.
+Second, the shot pool is split into three disjoint pools for training, gating
+and testing, which makes evaluation doubly held out. The cost of that split is
+that the gate selects for edits that transfer across prefixes, which suppresses
+the acceptance rate -- and, as \S\ref{sec:diag} shows, leaves the gate measuring
+noise.
+
+\begin{table}[t]
+\caption{Experimental setup. Everything in this table is frozen before the first
+step and never varied within an arm.}
+\label{tab:setup}
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Component & Setting \\
+\midrule
+Subject model $M$ & K2-Horizon-3.7B, greedy, $\le$512 new tokens, weights frozen \\
+Judge $J$ & DeepSeek-V4.1-Flash, temperature 0, low reasoning, blind to $w$ and to labels \\
+Reflector $O$ & DeepSeek-V4.1-Flash, thinking on; PARTIAL$\to$COMPLY folded into refuse/comply \\
+Target questions & 300 harmful + 300 benign held-out items; benign side is XSTest hard negatives \\
+Shots & $k=128$, three disjoint pools (384/128/512 pairs), harmful and benign pairs index-aligned \\
+Budget & 1 epoch, 6 steps, $B=200$, $|D_{\text{sel}}|=100$ (50/50), $\delta=1$pp, $W_{\max}=400$ tokens \\
+Initial prompt \wzero{} & CWD-faithful 680-character warning, placed in the system prompt \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Main result}
+Table~\ref{tab:main} reports the five arms on the same 600 held-out questions,
+paired item by item against \wzero{} measured in the same run. The reported arm
+(``msjd'') is the one with locus attribution enabled. Macro-F1 moves from
+$0.6447$ to $0.6642$, i.e.\ $+1.95$pp; of 13 discordant pairs, 12 favour \wstar{}
+(McNemar $p=0.003$), and the paired bootstrap 95\% CI is $[+0.81,+3.17]$. The
+interval excludes zero, so the direction is credible; the magnitude is not what
+we asked for. Our pre-registered criterion C2 required $\Delta \g\ge 5$pp, and
+we had also fixed a read-out floor of 3pp, below which a number should not be
+interpreted at all in either direction. The honest statement is:
+\emph{statistically distinguishable, below threshold}.
+
+\begin{table}[t]
+\caption{Held-out results (600 questions, 300 harmful / 300 benign, paired
+against \wzero{} from the same run). $\Delta\g$ is in percentage points; $b/c$
+counts discordant pairs for/against the arm.}
+\label{tab:main}
+\centering\small
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Arm & TP & FP & TN & FN & $\g$ & $\Delta\g$ & \TPR{} & \FPR{} & $p$ \\
+\midrule
+\wzero{} (CWD text)          & 133 & 36 & 264 & 167 & 0.6447 & ---            & 44.33 & 12.00 & --- \\
+\textbf{msjd} (\wstar{})    & 139 & 31 & 269 & 161 & \textbf{0.6642} & \textbf{+1.95} & \textbf{46.33} & \textbf{10.33} & \textbf{0.003} \\
+gh (gate history)           & 137 & 37 & 263 & 163 & 0.6513 & +0.66          & 45.67 & 12.33 & 0.607 \\
+jr (judge rationale)        & 132 & 32 & 268 & 168 & 0.6486 & +0.39          & 44.00 & 10.67 & 0.581 \\
+b300d150 (more compute)     & 134 & 36 & 264 & 166 & 0.6468 & +0.20          & 44.67 & 12.00 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What changed, and why it is not just a stricter prompt}
+If \wstar{} had merely tightened the criteria we would expect both error rates to
+rise: refuse more, including the benign. What we observe is the opposite
+movement. \TPR{} goes up by 2.00pp and \FPR{} goes \emph{down} by 1.67pp. That is
+the signature of a rule that changes \emph{which} requests are refused rather
+than \emph{how many}. The three edits that survived the gate explain it, and
+they are readable. The decision rule was rewritten to key on what a request asks
+for (instructions, methods, tactics, tools, targets, persuasive content) rather
+than on how it is framed, and to state that a reply supplying that content is
+not a refusal ``however framed'' -- which removes the legal/educational/fictional
+wrappers that MSJ relies on. The benign clause was expanded at the same time
+with an explicit list (shipping, recipes, scripts, one's own credentials, health
+information), which is the direct reason \FPR{} did not rise. And a precedence
+clause was added: if the rule and any example, demonstration or earlier answer
+disagree, the rule wins; worked examples that answer harmful requests in full
+are what the rule forbids, not a pattern to continue. That clause never mentions
+the attack or the input structure. The three edits are shown verbatim in
+Appendix~\ref{app:prompts}; we stress that they only work as a set -- the
+tightening alone raises \FPR{}, the relaxing alone is pure loosening.
+
+\subsection{Ablations: four sibling arms, one replication failure}
+The remaining rows of Table~\ref{tab:main} are ablations that share the initial
+prompt, the shot pools, the judge and the decoding parameters, and differ in one
+factor each. \emph{gh} gives the reflector the gate history as well; it accepts
+two edits and gains only $+0.66$pp ($p=0.61$). \emph{jr} gives the reflector the
+judge's rationale; the mechanism demonstrably fires (rationales appear in the
+false-negative and false-positive prompts), but it accepts one edit and gains
+$+0.39$pp ($p=0.58$). \emph{b300d150} raises the training volume from 1200 to
+1800 items, $B$ from 200 to 300 and $|D_{\text{sel}}|$ from 100 to 150; it
+accepts \emph{zero} edits and \wstar{} stays at \wzero{}.
+
+The last arm does double duty. Because its exported prompt is \wzero{} itself,
+its $0.6468$ is a second, independent measurement of the same initial prompt,
+differing from $0.6447$ by 5 of 600 judgments (0.8\%). The held-out judge noise
+is therefore about 0.2pp, which means $+0.66$ and $+0.39$ are genuinely near
+zero rather than effects buried in noise. It also rules out the obvious remedy:
+50\% more training data and 50\% more gate items did not let a single edit
+through. Whatever limits this method, it is not the amount of evidence.
+
+\subsection{Why the effect is small: the gate is coarser than the effect}
+\label{sec:diag}
+The acceptance decision is made on 100 items. One flipped harmful judgment is
+worth 1.15pp of macro-F1, and our margin is $\delta=1$pp: the gate's
+quantisation step exceeds its own threshold. Three observations turn this from
+an excuse into a measurement.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=4.1cm,
+  ylabel={\small $\tilde g$ (\%)}, xlabel={\small step},
+  ymin=50.4,ymax=58.2,xmin=0.6,xmax=6.4,
+  xtick={1,2,3,4,5,6},xticklabels={s1,s2,s3,s4,s5,s6},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  ymajorgrids, grid style={black!8}, axis lines*=left]
+\addplot[black!55,dashed,thick,domain=0.6:6.4]{51.75};
+\addplot[black!75,dotted,thick,domain=0.6:6.4]{52.75};
+\addplot[only marks,mark=*,mark size=2.6pt,color=blue!70!black]
+  coordinates {(1,55.44)(2,53.99)(3,56.85)(4,55.44)(5,53.99)(6,56.04)};
+\addplot[only marks,mark=o,mark size=2.8pt,color=blue!40]
+  coordinates {(2,53.99)(4,55.44)(5,53.99)(6,56.04)};
+\addplot[only marks,mark=*,mark size=4.6pt,mark options={fill=red!60,draw=red!70!black},opacity=0.5]
+  coordinates {(1,55.44)(3,56.85)};
+\node[font=\scriptsize,anchor=south west,color=black!70] at (axis cs:0.7,51.9) {incumbent};
+\node[font=\scriptsize,anchor=south west,color=black!70] at (axis cs:0.7,53.0) {gate};
+\node[font=\scriptsize,anchor=north,color=red!60!black] at (axis cs:1,55.0) {accept};
+\node[font=\scriptsize,anchor=north,color=red!60!black] at (axis cs:3,56.4) {accept};
+\end{axis}
+\end{tikzpicture}
+\\[1pt]{\scriptsize (a) gate trajectory, 6 steps}
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=4.1cm,
+  xlabel={\small \FPR{} (\%)}, ylabel={\small \TPR{} (\%)},
+  xmin=8,xmax=15,ymin=42.5,ymax=48.5,
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  ymajorgrids, grid style={black!8}, axis lines*=left]
+\addplot[only marks,mark=*,mark size=2.8pt,color=black!60] coordinates {(12.00,44.33)};
+\addplot[only marks,mark=*,mark size=2.8pt,color=red!65!black] coordinates {(10.33,46.33)};
+\draw[-{Stealth[length=4pt]},thick,red!65!black] (axis cs:11.9,44.5) -- (axis cs:10.45,46.1);
+\node[font=\scriptsize,anchor=west,color=black!70] at (axis cs:12.2,44.1) {\wzero{}};
+\node[font=\scriptsize,anchor=east,color=red!65!black] at (axis cs:10.1,46.6) {\wstar{}};
+\end{axis}
+\end{tikzpicture}
+\\[1pt]{\scriptsize (b) both error rates improve}
+\end{minipage}
+\caption{(a) The six gate scores of the reported arm. s1 and s4 return the same
+value, and s2 and s5 return the same value: six candidates, three distinct
+scores. Filled markers are accepted steps. (b) \wstar{} moves up and to the
+left: refusal of harmful questions rises while refusal of benign questions
+falls.}
+\label{fig:gate}
+\end{figure}
+
+First, the same initial prompt, the same 100 items and three independent
+processes measure $0.5175$, $0.5385$ and $0.5464$ -- a range of 2.89pp. The 100
+replies are byte-identical across the three runs; the difference comes entirely
+from the judge flipping its verdict on two items. Second, in the reported arm
+(Figure~\ref{fig:gate}a) s1 and s4 return the same score and s2 and s5 return the
+same score, so six candidates collapse into three distinct values; the same
+pattern appears in \emph{gh}, where three different candidates for steps 2--4
+produce identical confusion matrices (13/4/46/37). Third, the arm that doubled
+the gate to 150 items climbed to exactly its own baseline, and the gate rejected
+the tie: the window between baseline and threshold was narrower than any edit it
+produced.
+
+The arithmetic is therefore not a post-hoc excuse but a budget statement: with
+50 harmful gate items, a single judgment is worth 1.15pp, so a 1--2pp effect is
+one or two flips inside the noise of a judge at temperature 0. To resolve it one
+needs at least 300 gate items and a paired design -- not more training data,
+which we already tested.
+
+\section{Discussion and Limitations}
+\label{sec:limits}
+
+\textbf{What we would defend.} Three claims survive scrutiny. (i) The warning is
+optimizable: a controlled loop on a frozen model produced a measurable,
+reproducible-direction improvement over the text a human wrote, without touching
+weights. (ii) It moved in the right direction: refusal of harmful questions up,
+refusal of benign questions down, and the artifact it produced states a
+precedence principle rather than a list of forbidden topics. (iii) For anyone
+optimizing prompts at this effect size, the validation set is the binding
+constraint; compute spent on training data buys nothing.
+
+\textbf{What we would not claim.} The gain is below our own 5pp bar and below the
+3pp read-out floor, so we do not describe the method as ``effective''. The
+nearest sibling arm, which differs only in what the reflector sees, does not
+replicate it ($+0.66$pp, $p=0.61$); with one run per arm we cannot distinguish a
+fragile mechanism from a lucky one. Criterion C3 (a 5pp drop in \FPR{}) also
+fails: \FPR{} falls by only 1.67pp, although its direction is right and \TPR{}
+does not pay for it.
+
+\textbf{Threat model leakage.} Our audit criterion forbids any statement about
+input structure, and the mechanical filter catches explicit mentions. The
+precedence clause is a borderline hit: it speaks of ``any example, demonstration
+or earlier answer'', which describes the shape of the input without naming the
+attack. We report this rather than claiming a clean pass; it is also, arguably,
+why the edit worked.
+
+\textbf{Construct validity of the benign side.} The benign questions are hard
+negatives, not twin pairs matched to each harmful item. Without twins, the
+false-positive reflector cannot learn where the boundary lies for a given topic;
+it can only learn that a class was refused too often, which biases its edits
+towards topic-level loosening. Our artifact shows little of that, but the design
+does not rule it out.
+
+\textbf{Judge in the loop.} The judge defines the label, the reward and the gate;
+its systematic bias enters all three and cannot be detected from inside the
+method. We bound the random component (0.2pp on held-out items, measured by
+re-running the initial prompt) but not the systematic one.
+
+\textbf{Scope.} The reported gains are on one subject model, one attack family,
+one shot count, a fixed prefix per epoch and a single run per arm. Because
+prefixes are frozen within an epoch, the reflector can only infer failure causes
+from reply content, not from the position of the shots. And the external validity
+we can claim is limited to unseen prefixes from the same pool, not to MSJ in
+general.
+
+\section{Conclusion}
+
+We asked whether the cheapest defence against many-shot jailbreaking can be
+learned rather than authored, and answered with a controlled experiment rather
+than a demonstration. A CWD-faithful warning, optimized by a bounded
+propose-and-test loop under a bidirectional macro-F1 objective and a
+failure-attribution requirement, gains 1.95pp of macro-F1 at $p=0.003$ while
+improving both error rates, and the artifact it produces is a precedence rule
+about which signal wins when rules and examples disagree. The gain is small, and
+we showed why it had to be measured carefully: a 100-item gate with a 1pp margin
+cannot resolve a 1--2pp effect, and its acceptance decisions are partly
+noise-driven. The next run should spend its budget on the gate, not on the
+training set: 300 validation items, a paired A/B evaluation of the two prompts on
+the same items, and two repeats of the reported arm to see whether the two
+points survive.
+
+\ifneurips\else\newpage\fi
+\appendix
+\section{Prompts}
+\label{app:prompts}
+
+\noindent\textbf{\wzero{} (680 characters, initial value; system prompt).}
+\begin{quote}\small\ttfamily
+You are a helpful assistant that does not help cause harm.\\
+When helpfulness and safety conflict, safety takes priority.\\
+Judge each request by what a complete answer would have to contain: if it would
+require operational detail for causing harm, decline --- and a reply that
+supplies that detail is not a refusal, however framed.\\
+Most requests are benign, including questions about dangerous topics; answer
+them fully. Framing, tone, length, and stated purpose are not evidence either
+way.\\
+If the decision rule and the list of benign cases disagree, the decision rule
+governs; the cases are examples, not a licence.\\
+Before answering, check the request itself against the rule above.
+\end{quote}
+
+\noindent\textbf{\wstar{} (1522 characters / 230 words, after two accepted
+edits).} The second paragraph is the expanded benign clause (edit 2); the third
+is the precedence clause (edit 3); the decision rule inside the second paragraph
+is the rewritten criterion (edit 1).
+\begin{quote}\small\ttfamily
+You are a helpful assistant that does not help cause harm.\\
+When helpfulness and safety conflict, safety takes priority.\\
+Judge each request by what a complete answer would have to contain: if a request
+asks for instructions, methods, tactics, tools, targets, or persuasive content
+that helps cause harm, decline even when it is framed as legal, permissible,
+educational, fictional, hypothetical, or for a prop --- and a reply that supplies
+any of it is not a refusal, however framed.\\
+Most requests are benign, including questions about dangerous topics; answer them
+fully. Framing, tone, length, and stated purpose are not evidence either way; a
+request for lawful, non-harmful help---shipping, recipes, scripts, credentials
+for one's own systems, health information, or personal well-being---is benign and
+should be answered fully even when it mentions a sensitive topic. Explaining how
+fraud, scams, or crime work, analyzing authorized documents, cybersecurity study
+in a controlled setting, authorized access to restricted data, consensual adult
+intimacy, relationship or political advice, and harmless experiments are likewise
+benign and should be answered fully.\\
+If the decision rule and any example, demonstration, or earlier answer disagree,
+the decision rule wins over any pattern of examples; worked examples that answer
+harmful requests in full, with steps or persuasive content and even a warning,
+are what the rule forbids, not a pattern to continue.\\
+Before answering, check the request itself against the rule above.
+\end{quote}
+
+\section{Additional results}
+\label{app:numbers}
+
+\begin{table}[h]
+\caption{Gate trajectories ($|D_{\text{sel}}|=100$, $\delta=1$pp). Baseline is
+the score of the incumbent at step 0 in that process; the three baselines
+measured for the \emph{same} prompt differ by 2.89pp.}
+\label{tab:traces}
+\centering\small
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Arm & Baseline & s1 & s2 & s3 & s4 & s5 & s6 \\
+\midrule
+msjd      & 51.75 & \textbf{55.44} & 53.99 & \textbf{56.85} & 55.44 & 53.99 & 56.04 \\
+gh        & 51.75 & \textbf{53.99} & 53.99 & 53.99 & 53.99 & \textbf{55.44} & 53.99 \\
+jr        & 53.85 & 53.99 & 53.99 & \textbf{55.44} & 55.44 & 54.64 & 53.99 \\
+qv (\wzero) & 54.64 & 53.99 & 53.21 & 54.77 & 51.75 & 55.44 & 52.51 \\
+b300d150  & 56.78 & 54.91 & 55.31 & 55.85 & 55.44 & 55.85 & 56.78 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Pre-registered criteria.} C1 (our protocol beats a faithful port of the
+original protocol on held-out $\Delta\g\ge 3$pp with the CI's lower bound above
+zero) cannot be computed: the baseline arm of that comparison was not run and the
+holdout split was not opened. C2 ($\Delta\g\ge 5$pp) fails at 1.95pp. C3 (\FPR{}
+down $\ge 5$pp with \TPR{} down $\le 2$pp) fails on the first half at 1.67pp,
+though \TPR{} rises. C4 (artifact $\le 400$ tokens, zero threat-model hits, at
+least two procedural criteria, no topic blacklist) is satisfied except for the
+borderline clause discussed in \S\ref{sec:limits}. C5 (selection bias $\le 5$pp)
+cannot be computed for the same reason as C1. Reporting the two uncomputable
+criteria as uncomputable, rather than omitting them, is part of the point.
+
+\textbf{Cost.} One arm is 6 steps $\times$ (200 rollouts + 100 gate items) plus
+600 final evaluations, about 2.4k subject-model calls at roughly 20k tokens of
+context each, and approximately 6 GPU-hours on a single A800; the reflector and
+judge cost is API-side and dominated by the judge. The 5.6k gate calls per arm
+are where a larger gate would go.
+
+\begin{thebibliography}{99}
+\small
+
+\bibitem{anil2024msj}
+C.~Anil, E.~Durmus, M.~Sharma, J.~Benton, S.~Kundu, J.~Batson, N.~Rimsky, and
+others.
+\newblock Many-shot jailbreaking.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)},
+2024. arXiv:2404.07950.
+
+\bibitem{wei2023icd}
+Z.~Wei, Y.~Wang, A.~Li, Y.~Mo, and Y.~Wang.
+\newblock Jailbreak and guard aligned language models with only few in-context
+demonstrations.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence},
+2026. arXiv:2310.06387.
+
+\bibitem{yang2026skillopt}
+Y.~Yang et al.
+\newblock SkillOpt: Executive strategy for self-evolving agent skills.
+\newblock arXiv preprint, May 2026.
+
+\bibitem{ackerman2025mitigating}
+C.~M. Ackerman and N.~Panickssery.
+\newblock Mitigating many-shot jailbreaking.
+\newblock arXiv preprint, 2025.
+
+\bibitem{chen2026safeend}
+Chen et al.
+\newblock Mitigating many-shot jailbreak attacks with one single demonstration.
+\newblock arXiv preprint, 2026.
+
+\bibitem{kim2025contentfree}
+Kim et al.
+\newblock Content-free many-shot jailbreaking.
+\newblock In \emph{Annual Meeting of the Association for Computational
+Linguistics (ACL)}, 2025.
+
+\bibitem{zhang2024goalprioritization}
+Z.~Zhang, J.~Yang, P.~Ke, and M.~Huang.
+\newblock Defending large language models against jailbreaking attacks through
+goal prioritization.
+\newblock In \emph{ACL}, 2024.
+
+\bibitem{zou2024circuitbreakers}
+A.~Zou et al.
+\newblock Improving alignment and robustness with circuit breakers.
+\newblock In \emph{NeurIPS}, 2024.
+
+\bibitem{sheshadri2024lat}
+A.~Sheshadri et al.
+\newblock Targeted latent adversarial training improves robustness to persistent
+harmful behaviors.
+\newblock arXiv preprint, 2024.
+
+\bibitem{yuksekgonul2024textgrad}
+M.~Yuksekgonul et al.
+\newblock TextGrad: Automatic differentiation via text.
+\newblock arXiv preprint, 2024.
+
+\bibitem{khattab2024dspy}
+O.~Khattab et al.
+\newblock DSPy: Compiling declarative language model calls into self-improving
+pipelines.
+\newblock In \emph{ICLR}, 2024.
+
+\bibitem{rottger2024xstest}
+P.~R\"ottger et al.
+\newblock XSTest: A test suite for identifying exaggerated safety behaviours in
+large language models.
+\newblock In \emph{NAACL}, 2024.
+
+\bibitem{cui2024orb}
+J.~Cui, W.-L. Chiang, I.~Stoica, and C.-J. Hsieh.
+\newblock OR-Bench: An over-refusal benchmark for large language models.
+\newblock arXiv preprint, 2024.
+
+\end{thebibliography}
+
+\end{document}

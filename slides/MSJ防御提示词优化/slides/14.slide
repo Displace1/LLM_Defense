@@ -1,0 +1,29 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#1E4FA8' }} />
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 180, height: 8, background: '#0E3F8C' }} />
+
+  <Box style={{ position: 'absolute', top: 214, left: 100, width: 900 }}>
+    <Text style={{ fontFamily: 'Georgia', fontSize: 54, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.2 }}>
+      Thank you
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 322, left: 100, width: 220, height: 2, background: '#1E4FA8' }} />
+
+  <Box style={{ position: 'absolute', top: 360, left: 100, width: 1080, flexDirection: 'column', gap: 9 }}>
+    <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.4 }}>REFERENCES</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.5 }}>
+      Anil, C., Durmus, E., Sharma, M., et al. Many-shot Jailbreaking. Anthropic, 2024.
+    </Text>
+    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.5 }}>
+      Yang, Y., Gong, Z., Huang, W., et al. SkillOpt: Executive Strategy for Self-Evolving Agent Skills. arXiv:2605.23904, 2026.
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 646, left: 100, width: 1080, height: 1, background: '#D6DCE5' }} />
+
+  <Box style={{ position: 'absolute', top: 666, left: 100, width: 1080, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 15, color: '#1A2230' }}>Xiangqian WANG · DSAA 2012 · HKUST(GZ)</Text>
+    <Text style={{ fontSize: 15, color: '#6B7789' }}>December 2026</Text>
+  </Box>
+</Slide>

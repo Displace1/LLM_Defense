@@ -1,0 +1,35 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#1E4FA8' }} />
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 180, height: 8, background: '#0E3F8C' }} />
+
+  <Box style={{ position: 'absolute', top: 104, left: 100, width: 960 }}>
+    <Text style={{ fontSize: 14, color: '#6B7789', letterSpacing: 2 }}>DSAA 2012 · DEEP LEARNING · FALL 2026</Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 148, left: 100, width: 980 }}>
+    <Text style={{ fontFamily: 'Georgia', fontSize: 58, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.18 }}>
+      Can the Warning<br />Be Learned?
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 318, left: 100, width: 520, height: 2, background: '#1E4FA8' }} />
+
+  <Box style={{ position: 'absolute', top: 348, left: 100, width: 1100 }}>
+    <Text style={{ fontSize: 24, color: '#4A5568', lineHeight: 1.45 }}>
+      Controlled Optimization of Defense Prompts against Many-shot Jailbreaking for LLMs
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 462, left: 100, width: 620, flexDirection: 'row', gap: 0 }}>
+    <Box style={{ width: 4, background: '#D6DCE5' }} />
+    <Box style={{ paddingLeft: 20, flexDirection: 'column', gap: 8 }}>
+      <Text style={{ fontSize: 20, color: '#1A2230', fontWeight: 'bold' }}>Xiangqian WANG</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>DSAA 2012 Deep Learning Project</Text>
+      <Text style={{ fontSize: 16, color: '#6B7789' }}>December 11, 2026</Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 660, left: 100, width: 1080, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
+    <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>1 / 14</Text>
+  </Box>
+</Slide>

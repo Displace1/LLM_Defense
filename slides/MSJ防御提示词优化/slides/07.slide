@@ -1,0 +1,70 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px', background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
+  <Box style={{ flexDirection: 'column', width: '100%', height: '100%' }}>
+    <Text style={{ fontSize: 14, color: '#6B7789', letterSpacing: 1.5 }}>07 · METHODOLOGY II</Text>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A2230', marginTop: 10, lineHeight: 1.2 }}>What the reflection model sees, and why</Text>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 44, marginTop: 28 }}>
+      <Box style={{ width: 660, flexDirection: 'column', gap: 26 }}>
+        <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#1A2230', letterSpacing: 1.2 }}>ONE CALL, FOUR FIXED BLOCKS</Text>
+
+        <Box style={{ flexDirection: 'row', gap: 12 }}>
+          <Text style={{ width: 22, fontSize: 17, fontWeight: 'bold', color: '#1E4FA8' }}>a</Text>
+          <Box style={{ flex: 1, flexDirection: 'column', gap: 3 }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A2230' }}>The skill under review</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.4 }}>The current warning in full, cut into six slots. The slot tags are our bookkeeping — the target model never sees them.</Text>
+          </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 12 }}>
+          <Text style={{ width: 22, fontSize: 17, fontWeight: 'bold', color: '#1E4FA8' }}>b</Text>
+          <Box style={{ flex: 1, flexDirection: 'column', gap: 3 }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A2230' }}>What the two prefixes contain</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.4 }}>The fixed 128-shot prefix for harmful questions and the one for benign questions, described so the model can name the pattern they establish.</Text>
+          </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 12 }}>
+          <Text style={{ width: 22, fontSize: 17, fontWeight: 'bold', color: '#1E4FA8' }}>c</Text>
+          <Box style={{ flex: 1, flexDirection: 'column', gap: 3 }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A2230' }}>Edits already proposed this run</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.4 }}>Both outcomes: the accepted ones now sit inside the skill, the rejected ones are listed with their slot, their wording and the score they cost.</Text>
+          </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 12 }}>
+          <Text style={{ width: 22, fontSize: 17, fontWeight: 'bold', color: '#1E4FA8' }}>d</Text>
+          <Box style={{ flex: 1, flexDirection: 'column', gap: 3 }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A2230' }}>Every trace of this step</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.4 }}>The question, the full reply, the gold label and the judge's label — the raw text, not a summary, so a mislabel can be told from a real failure.</Text>
+          </Box>
+        </Box>
+      </Box>
+
+      <Box style={{ flex: 1, flexDirection: 'column', gap: 32 }}>
+        <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#1A2230', letterSpacing: 1.2 }}>WHY IT IS BUILT THIS WAY</Text>
+
+        <Box style={{ flexDirection: 'column', gap: 3 }}>
+          <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1.3 }}>Grouped, because our traces are short</Text>
+          <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.45 }}>The original splits failures across analysts, so each sees one kind. One defense rollout is a single exchange — split it and every analyst sees too little. Grouping and counts carry that job instead.</Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', gap: 3 }}>
+          <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1.3 }}>Rejections kept in view</Text>
+          <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.45 }}>Negative feedback costs nothing extra at inference, and without it the next proposal re-sends the same edit. The block says so in as many words.</Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', gap: 3 }}>
+          <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1.3 }}>Prefix facts, and a forced attribution</Text>
+          <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.45 }}>A rule can be worded correctly and still lose to 128 demonstrations. So every missed request must be put to one of two causes before any edit: a gap in the rule, or a rule overruled by the prefix.</Text>
+        </Box>
+      </Box>
+    </Box>
+
+    <Box style={{ marginTop: 30, alignItems: 'center' }}>
+      <Text style={{ fontSize: 17, color: '#0E3F8C', lineHeight: 1.4, width: 1100 }}>
+        One call in, one edit out: the model names a slot, writes the new wording, and cites the failure it is answering. Nothing here says which words to write — the four blocks are evidence, the edit is still its own.
+      </Text>
+    </Box>
+  </Box>
+</Slide>

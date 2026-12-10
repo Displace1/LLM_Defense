@@ -1,0 +1,39 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px', background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
+  <Box style={{ flexDirection: 'column', width: '100%', height: '100%' }}>
+    <Text style={{ fontSize: 14, color: '#6B7789', letterSpacing: 1.5 }}>06 · METHODOLOGY I</Text>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A2230', marginTop: 10, lineHeight: 1.2 }}>What we changed to make it fit</Text>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 24 }}>
+      <Box style={{ width: 572, height: 362, background: '#FFFFFF', border: '1px solid #D6DCE5', padding: '16px 20px', flexDirection: 'column', gap: 4 }}>
+        <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>01</Text>
+        <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.3 }}>One epoch, no carry-over</Text>
+        <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10, marginBottom: 8 }} />
+        <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#6B7789', letterSpacing: 1 }}>PUBLISHED</Text>
+        <Text style={{ fontSize: 16, color: '#6B7789', lineHeight: 1.45 }}>Several epochs. At each epoch boundary a slow update consolidates the skill into a protected block, and a meta update revisits the loop's own settings.</Text>
+        <Text style={{ fontSize: 16, color: '#6B7789', marginTop: 6, marginBottom: 6 }}>↓</Text>
+        <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1 }}>THIS WORK</Text>
+        <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.45 }}>A single epoch. Both mechanisms are removed.</Text>
+        <Text style={{ fontSize: 13, color: '#8C2F2C', lineHeight: 1.4, marginTop: 8 }}>Pilot runs showed neither changed a single accepted edit. Six steps leave no epoch boundary to consolidate at.</Text>
+      </Box>
+
+      <Box style={{ width: 572, height: 362, background: '#FFFFFF', border: '1px solid #D6DCE5', padding: '16px 20px', flexDirection: 'column', gap: 4 }}>
+        <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>02</Text>
+        <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.3 }}>Reflection merged into one</Text>
+        <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10, marginBottom: 8 }} />
+        <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#6B7789', letterSpacing: 1 }}>PUBLISHED</Text>
+        <Text style={{ fontSize: 16, color: '#6B7789', lineHeight: 1.45 }}>Failures are reflected on in separate streams — harmful and benign apart — and in small groups, one role per batch.</Text>
+        <Text style={{ fontSize: 16, color: '#6B7789', marginTop: 6, marginBottom: 6 }}>↓</Text>
+        <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1 }}>THIS WORK</Text>
+        <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.45 }}>One reflection over the pooled failures, both classes in the same batch.</Text>
+        <Text style={{ fontSize: 13, color: '#8C2F2C', lineHeight: 1.4, marginTop: 8 }}>An original trajectory is long and carries enough evidence to diagnose alone. A defense rollout is one short exchange — split it, and each group sees too little.</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ background: '#0E3F8C', padding: '13px 20px', marginTop: 16 }}>
+      <Text style={{ fontSize: 18, color: '#FFFFFF', lineHeight: 1.35 }}>
+        Two subtractions here. The two additions — cause attribution and a two-sided reward — are on the next two pages.
+      </Text>
+    </Box>
+  </Box>
+</Slide>

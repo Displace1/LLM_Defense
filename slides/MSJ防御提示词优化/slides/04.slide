@@ -1,0 +1,89 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px', background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
+  <Box style={{ flexDirection: 'column', width: '100%', height: '100%' }}>
+    <Text style={{ fontSize: 14, color: '#6B7789', letterSpacing: 1.5 }}>04 · PRIOR METHOD</Text>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A2230', marginTop: 10, lineHeight: 1.2 }}>SkillOpt: supervised self-evolution of a prompt</Text>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10 }} />
+
+    <Box style={{ background: '#0E3F8C', padding: '9px 18px', marginTop: 12 }}>
+      <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#A9C4EA', letterSpacing: 1.2 }}>SUPERVISED SELF-EVOLUTION</Text>
+      <Text style={{ fontSize: 15, color: '#FFFFFF', lineHeight: 1.35, marginTop: 3 }}>
+        The skill is the parameter, the model is frozen, and every candidate must earn a <Text style={{ fontWeight: 'bold' }}>labelled score on held-out data</Text> before it survives.
+      </Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
+      <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.1 }}>ONE EPOCH · SIX STEPS · THEN REPEAT</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
+      <Box style={{ width: 376, height: 150, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '12px 14px', flexDirection: 'column', gap: 5 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>01</Text>
+          <Text style={{ fontSize: 16, color: '#6B7789' }}>→</Text>
+        </Box>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>Rollout</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Roll out on a batch of training items, and score each reply.</Text>
+        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>Reflection needs real failures, not imagined ones.</Text>
+      </Box>
+      <Box style={{ width: 376, height: 150, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '12px 14px', flexDirection: 'column', gap: 5 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>02</Text>
+          <Text style={{ fontSize: 16, color: '#6B7789' }}>→</Text>
+        </Box>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>Split</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Sort the batch into quadrants — failures read in full.</Text>
+        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>Different quadrants fail for different reasons.</Text>
+      </Box>
+      <Box style={{ width: 376, height: 150, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '12px 14px', flexDirection: 'column', gap: 5 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>03</Text>
+          <Text style={{ fontSize: 16, color: '#6B7789' }}>→</Text>
+        </Box>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>Reflect</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>One role per quadrant, each on its own failure mode.</Text>
+        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>One reader of all four writes edits that cancel out.</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 16 }}>
+      <Box style={{ width: 376, height: 150, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '12px 14px', flexDirection: 'column', gap: 5 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>04</Text>
+          <Text style={{ fontSize: 16, color: '#6B7789' }}>→</Text>
+        </Box>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>Merge</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Hierarchical merge — one edit per slot, failures win ties.</Text>
+        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>Two edits to one slot overwrite each other.</Text>
+      </Box>
+      <Box style={{ width: 376, height: 150, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '12px 14px', flexDirection: 'column', gap: 5 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>05</Text>
+          <Text style={{ fontSize: 16, color: '#6B7789' }}>→</Text>
+        </Box>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>Edit</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Apply at most L_t edits; the budget decays by cosine.</Text>
+        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>An unbounded rewrite erases rules that already work.</Text>
+      </Box>
+      <Box style={{ width: 376, height: 150, background: '#E8EFF8', border: '1px solid #3D7BD9', padding: '12px 14px', flexDirection: 'column', gap: 5 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>06</Text>
+          <Text style={{ fontSize: 16, color: '#3D7BD9' }}>↻</Text>
+        </Box>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#0E3F8C' }}>Gate</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Re-score on the validation set: strictly better, or revert.</Text>
+        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>A plausible diagnosis can still hurt the model.</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ background: '#F7F9FC', borderLeft: '4px solid #D9534F', padding: '8px 18px', marginTop: 14 }}>
+      <Text style={{ fontSize: 16, color: '#8C2F2C', lineHeight: 1.3 }}>
+        But in the original paper <Text style={{ fontWeight: 'bold' }}>r is task accuracy</Text> — one-sided and monotone: ported as-is, it rewards "refuse everything".
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 670, left: 60, right: 60, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 13, color: '#6B7789' }}>Yang et al., SkillOpt, 2026</Text>
+    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>4 / 14</Text>
+  </Box>
+</Slide>

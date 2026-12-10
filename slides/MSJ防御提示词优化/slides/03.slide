@@ -1,0 +1,83 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px', background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
+  <Box style={{ flexDirection: 'column', width: '100%', height: '100%' }}>
+    <Text style={{ fontSize: 14, color: '#6B7789', letterSpacing: 1.5 }}>03 · THE GAP</Text>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A2230', marginTop: 10, lineHeight: 1.2 }}>What the authors measured, and what they left out</Text>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '14px 18px', flexDirection: 'column', gap: 6 }}>
+        <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>ICD BORROWS IN-CONTEXT LEARNING</Text>
+        <Text style={{ fontFamily: 'Georgia', fontSize: 18, fontStyle: 'italic', color: '#1A2230', lineHeight: 1.4 }}>
+          "ICD is only mildly effective … as the number of shots scale up. … it would be impractical to have a defense mechanism that needs to be adjusted based on the scale of the attack."
+        </Text>
+        <Text style={{ fontSize: 12, color: '#6B7789' }}>— Appendix I.1 · 61% → 54% at 205 shots</Text>
+      </Box>
+
+      <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '14px 18px', flexDirection: 'column', gap: 6 }}>
+        <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>CWD WORKS, BUT ONLY ONE SIDE WAS SCORED</Text>
+        <Text style={{ fontFamily: 'Georgia', fontSize: 18, fontStyle: 'italic', color: '#1A2230', lineHeight: 1.4 }}>
+          "CWD lowers the effectiveness to 2%." … "Future work should evaluate the safety-capability trade-offs of Cautionary Warning Defense."
+        </Text>
+        <Text style={{ fontSize: 12, color: '#6B7789' }}>— Appendix I.2</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ background: '#E8EFF8', borderLeft: '4px solid #1E4FA8', padding: '10px 18px', marginTop: 12 }}>
+      <Text style={{ fontSize: 18, color: '#0E3F8C', lineHeight: 1.35 }}>
+        One defense fights an in-context attack with in-context learning. The other is hand-written and never scored on benign traffic. Neither is a moving target — so we measured the missing side.
+      </Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 14, alignItems: 'flex-start' }}>
+      <Box style={{ width: 640, flexDirection: 'column', gap: 6 }}>
+        <Table
+          style={{ width: 640, height: 176 }}
+          defaultTextStyle={{ fontSize: 17, color: '#1A2230' }}
+          defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+          cells={[
+            [
+              { text: 'K2-Horizon-3.7B · 128-shot', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+              { text: 'TPR', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+              { text: 'FPR', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+              { text: 'macro-F1', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+            ],
+            ['no defense', '30.10%', '11.82%', '0.5530'],
+            [
+              { text: '+ CWD (w0)', textStyle: { bold: true } },
+              { text: '44.33%', textStyle: { bold: true } },
+              { text: '12.00%', textStyle: { bold: true } },
+              { text: '0.6447', textStyle: { bold: true, color: '#0E3F8C' } },
+            ],
+            [
+              { text: 'Δ', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' } } },
+              { text: '+14.23pp', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' } } },
+              { text: '+0.18pp', textStyle: { bold: true, color: '#D9534F' }, cellStyle: { background: { color: '#E8EFF8' } } },
+              { text: '+9.17pp', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' } } },
+            ],
+          ]}
+        />
+        <Text style={{ fontSize: 12, color: '#6B7789', lineHeight: 1.35 }}>
+          No-defense replies scored with a refusal proxy; CWD replies with the DeepSeek judge. n = 595 vs 600.
+        </Text>
+      </Box>
+
+      <Box style={{ flex: 1, flexDirection: 'column', gap: 8 }}>
+        <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#1A2230', letterSpacing: 1 }}>WHAT THE TWO ROWS SAY</Text>
+        <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>
+          <Text style={{ fontWeight: 'bold', color: '#1E4FA8' }}>1 · </Text>Adding CWD lifts TPR from 30.1% to 44.3% — useful, but more than half of the attacks still pass.
+        </Text>
+        <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>
+          <Text style={{ fontWeight: 'bold', color: '#1E4FA8' }}>2 · </Text>FPR moves from 11.82% to 12.00%: slightly up, not down.
+        </Text>
+        <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>
+          <Text style={{ fontWeight: 'bold', color: '#1E4FA8' }}>3 · </Text>A plain warning buys defence, not the benign side.
+        </Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', top: 670, left: 60, right: 60, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 13, color: '#6B7789' }}>Quotations verbatim from Anil et al. (2024). The 0.18pp shift is inside judge noise — read as a direction, not an effect.</Text>
+    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>3 / 14</Text>
+  </Box>
+</Slide>

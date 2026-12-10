@@ -45,7 +45,7 @@ MAX_NEW_SYM = 1024
 MAX_NEW_BBH = 6144
 BATCH_SYM = 8
 BATCH_BBH = 4
-REASONING_EFFORT = "low"
+REASONING_EFFORT = os.environ.get("REASONING_EFFORT", "low")
 
 DATA_RAW = ROOT / "data" / "raw"
 D2_ARCHIVE = ROOT / "results" / "d2" / "d2_icl_20261203_015716.parquet"

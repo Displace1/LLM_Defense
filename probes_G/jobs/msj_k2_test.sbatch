@@ -62,6 +62,11 @@ case "$STAGE" in
       rc=$?
     fi
     ;;
+  gen-high)
+    MSJ_ADAPTER="$ADAPTER" REASONING_EFFORT=high "$PY" code/probes/k2_icl.py generate --family bbh \
+        --out "$RUN/cap/high/$MODEL" --conditions snarks_k0,snarks_k5 --max-new "${MAX_NEW_HIGH:-8192}"
+    rc=$?
+    ;;
   judge)
     "$PY" code/probes/judge_msj_val.py --run "$RUN" --stage judge --subdir test --models "$MODEL"
     rc=$?

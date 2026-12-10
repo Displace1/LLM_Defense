@@ -207,9 +207,8 @@
   "open_questions": [
     "missing close marker in k=0 cells of both arms (leniently judged, recorded)",
     "BBH movie_recommendation 0-shot -24pp and snarks 5-shot -11pp vs base (both arms drop)",
-    "second training seed not yet run (plan requires it after the first round passes)",
-    "second training seed not yet run (2.4 GPU-h)",
-    "5pp non-inferiority not established: CI upper 8.8pp/9.4pp"
+    "5pp non-inferiority not established: CI upper 8.8pp/9.4pp",
+    "second training seed skipped by decision (2026-12-11); rerun costs ~2.4 GPU-h if needed"
   ],
   "completed_at": "2026-12-11T01:15:00+08:00",
   "result_summary": {
@@ -220,5 +219,9 @@
     "selectivity_k128_pp": 0.0,
     "gates_passed": true,
     "note": "validation pilot suggested a 5.1pp selectivity cost; the 300-item test matrix shows 0.0pp"
+  },
+  "decisions": {
+    "selectivity_framing": "no 5pp non-inferiority claim; report the cost as the price of SFT defense, consistent with the literature",
+    "second_seed": "not run"
   }
 }

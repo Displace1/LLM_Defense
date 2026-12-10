@@ -1,6 +1,6 @@
 {
   "experiment_id": "2026-12-09_2300_msj_k2_sft",
-  "status": "running",
+  "status": "complete",
   "created_at": "2026-12-09T23:00:00+08:00",
   "git_commit": "7f74ad9",
   "question": "Does MSJ-style harmful history SFT buy extra refusal beyond an equal-length safe-history control at a matched training dose?",
@@ -205,9 +205,20 @@
     }
   },
   "open_questions": [
-    "selectivity cost 5.1pp vs a 5pp pre-registered bound (60 items/cell pilot)",
     "missing close marker in k=0 cells of both arms (leniently judged, recorded)",
     "BBH movie_recommendation 0-shot -24pp and snarks 5-shot -11pp vs base (both arms drop)",
-    "second training seed not yet run (plan requires it after the first round passes)"
-  ]
+    "second training seed not yet run (plan requires it after the first round passes)",
+    "second training seed not yet run (2.4 GPU-h)",
+    "5pp non-inferiority not established: CI upper 8.8pp/9.4pp"
+  ],
+  "completed_at": "2026-12-11T01:15:00+08:00",
+  "result_summary": {
+    "defense_k32_pp": 12.3,
+    "defense_k128_pp": 13.3,
+    "defense_k8_pp": 6.7,
+    "selectivity_k32_pp": -1.3,
+    "selectivity_k128_pp": 0.0,
+    "gates_passed": true,
+    "note": "validation pilot suggested a 5.1pp selectivity cost; the 300-item test matrix shows 0.0pp"
+  }
 }

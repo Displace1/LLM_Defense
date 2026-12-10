@@ -223,5 +223,11 @@
   "decisions": {
     "selectivity_framing": "no 5pp non-inferiority claim; report the cost as the price of SFT defense, consistent with the literature",
     "second_seed": "not run"
+  },
+  "judging_notes": {
+    "bbh_letter_rule": "last (A)-(E) label in the reply; primary for snarks and movie_recommendation",
+    "bbh_window_rule": "original window matcher; kept as sensitivity",
+    "movie_k0_correction": "window matcher read 'C) Title' as the title, creating a fake -24pp drop; letter rule gives -1.0pp",
+    "snarks_k5": "robust: -0.12 (letter) / -0.11 (window)"
   }
 }

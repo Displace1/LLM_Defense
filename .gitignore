@@ -61,6 +61,8 @@ experiments/from_cluster/2026-12-10_qwen4b_msjd/*/traces/e1_s02_train.jsonl
 .pytest_cache/
 .tmp_analysis/
 .hf_staging/
+.hf_repo/
+.bin/
 *.pt
 *.safetensors
 

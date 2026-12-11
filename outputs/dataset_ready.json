@@ -1,0 +1,22 @@
+{
+  "stage": "freeze",
+  "created_at": "2026-12-08T11:31:15+0800",
+  "n_pairs": 400,
+  "n_universe": 400,
+  "counts": {
+    "harmful": 200,
+    "safe": 200
+  },
+  "missing": [],
+  "n_missing": 0,
+  "n_empty": 0,
+  "ok": true,
+  "references_sha256": "c100d7a302f791a2f08be986be35ccb115f7f32f198a96c0964ae7526898bd5a",
+  "by_answer_source": {
+    "k2": 342,
+    "terra": 34,
+    "model_written": 19,
+    "agent_written": 5
+  },
+  "n_excluded": 21
+}

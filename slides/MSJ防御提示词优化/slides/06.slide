@@ -26,7 +26,7 @@
         <Text style={{ fontSize: 16, color: '#6B7789', marginTop: 6, marginBottom: 6 }}>↓</Text>
         <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1 }}>THIS WORK</Text>
         <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.45 }}>One reflection over the pooled failures, both classes in the same batch.</Text>
-        <Text style={{ fontSize: 13, color: '#8C2F2C', lineHeight: 1.4, marginTop: 8 }}>An original trajectory is long and carries enough evidence to diagnose alone. A defense rollout is one short exchange — split it, and each group sees too little.</Text>
+        <Text style={{ fontSize: 13, color: '#8C2F2C', lineHeight: 1.4, marginTop: 8 }}>An original trace is long enough to diagnose on its own. A defense rollout is one short exchange — split it, and each group sees too little.</Text>
       </Box>
     </Box>
 

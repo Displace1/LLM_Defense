@@ -49,3 +49,8 @@ experiments/*/*/*/prompts.jsonl.gz
 
 # Office lock files created while a deck/doc is open in PowerPoint or Word.
 ~$*
+
+# Two trace files hold a model-generated credential that GitHub secret scanning
+# reads as a Stripe key, so the raw traces stay local (metrics and judge calls
+# for the same arms are tracked).
+experiments/from_cluster/2026-12-10_qwen4b_msjd/*/traces/e1_s02_train.jsonl

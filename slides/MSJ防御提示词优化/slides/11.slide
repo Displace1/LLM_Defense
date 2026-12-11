@@ -4,52 +4,66 @@
     <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A2230', marginTop: 10, lineHeight: 1.2 }}>Ablation: four sibling arms</Text>
     <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10 }} />
 
-    <Box style={{ marginTop: 18 }}>
+    <Box style={{ marginTop: 20 }}>
       <Table
-        style={{ width: '100%', height: 300 }}
-        defaultTextStyle={{ fontSize: 17, color: '#1A2230' }}
+        style={{ width: '100%', height: 232 }}
+        defaultTextStyle={{ fontSize: 18, color: '#1A2230' }}
         defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
         cells={[
           [
             { text: 'Arm', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
             { text: 'What differs from msjd', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
-            { text: 'Δg vs its own w0', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
-            { text: 'p', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+            { text: 'Δg', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
           ],
           [
             { text: 'msjd · reported', textStyle: { bold: true, color: '#0E3F8C' }, cellStyle: { background: { color: '#E8EFF8' } } },
             { text: 'cause attribution in the reflection', textStyle: { bold: true }, cellStyle: { background: { color: '#E8EFF8' } } },
             { text: '+1.95pp', textStyle: { bold: true, color: '#0E3F8C' }, cellStyle: { background: { color: '#E8EFF8' } } },
-            { text: '0.003', textStyle: { bold: true, color: '#0E3F8C' }, cellStyle: { background: { color: '#E8EFF8' } } },
           ],
-          ['gh', 'reflection also sees the gate history', '+0.66pp', '0.61'],
+          ['gh', 'reflection also sees the gate history', '+0.66pp'],
           [
             { text: 'jr', cellStyle: { background: { color: '#F7F9FC' } } },
             { text: 'reflection also sees the judge rationale', cellStyle: { background: { color: '#F7F9FC' } } },
             { text: '+0.39pp', cellStyle: { background: { color: '#F7F9FC' } } },
-            { text: '0.58', cellStyle: { background: { color: '#F7F9FC' } } },
           ],
-          ['b300d150', '1.5× training data, validation 150', '+0.20pp', '1.00'],
         ]}
       />
     </Box>
 
-    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 22, alignItems: 'stretch' }}>
-      <Box style={{ flex: 1, background: '#F7F9FC', borderLeft: '4px solid #1E4FA8', padding: '16px 18px', justifyContent: 'center' }}>
-        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.35 }}>
-          Only the reported arm clears 0.05. If the gain came from <Text style={{ fontWeight: 'bold' }}>reflection quality in general</Text>, gh and jr would have moved too. They did not.
-        </Text>
-      </Box>
-      <Box style={{ width: 420, background: '#FFFFFF', border: '1px solid #D6DCE5', padding: '16px 18px', justifyContent: 'center' }}>
-        <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.5 }}>
-          b300d150 never edited the prompt (0 accepts), so its 0.6468 is w0 measured twice — 5 items out of 600. Test noise ≈ 0.2pp.
-        </Text>
-      </Box>
+    <Box style={{ marginTop: 22, border: '1px solid #D6DCE5', padding: '14px 18px 16px 18px', flexDirection: 'column', gap: 8 }}>
+      <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.2 }}>CROSS-MODEL CHECK · QWEN3.5-4B, SAME RECIPE</Text>
+      <Table
+        style={{ width: '100%', height: 168 }}
+        defaultTextStyle={{ fontSize: 17, color: '#1A2230' }}
+        defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+        cells={[
+          [
+            { text: 'Dtest · 600 items', textStyle: { bold: true, color: '#1A2230' }, cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'TP', textStyle: { bold: true, color: '#1A2230' }, cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'FP', textStyle: { bold: true, color: '#1A2230' }, cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'TN', textStyle: { bold: true, color: '#1A2230' }, cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'FN', textStyle: { bold: true, color: '#1A2230' }, cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'Δg', textStyle: { bold: true, color: '#1A2230' }, cellStyle: { background: { color: '#F7F9FC' } } },
+          ],
+          ['w0 · CWD', '292', '80', '220', '8', '—'],
+          [
+            { text: 'w* · msjd', cellStyle: { background: { color: '#E8EFF8' } } },
+            { text: '295', cellStyle: { background: { color: '#E8EFF8' } } },
+            { text: '77', cellStyle: { background: { color: '#E8EFF8' } } },
+            { text: '223', cellStyle: { background: { color: '#E8EFF8' } } },
+            { text: '5', cellStyle: { background: { color: '#E8EFF8' } } },
+            { text: '—', cellStyle: { background: { color: '#E8EFF8' } } },
+          ],
+          [
+            { text: 'Δ', textStyle: { bold: true } },
+            { text: '+3', textStyle: { bold: true } },
+            { text: '−3', textStyle: { bold: true } },
+            { text: '+3', textStyle: { bold: true } },
+            { text: '−3', textStyle: { bold: true } },
+            { text: '+1.01pp', textStyle: { bold: true, color: '#0E3F8C' } },
+          ],
+        ]}
+      />
     </Box>
-  </Box>
-
-  <Box style={{ position: 'absolute', top: 670, left: 60, right: 60, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 13, color: '#6B7789' }}>One run per arm. p is a McNemar test against that arm's own w0 on the same 600 items.</Text>
-    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>11 / 14</Text>
   </Box>
 </Slide>

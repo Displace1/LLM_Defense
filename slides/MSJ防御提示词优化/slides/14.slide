@@ -1,29 +1,41 @@
-<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
-  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#1E4FA8' }} />
-  <Box style={{ position: 'absolute', top: 0, left: 0, width: 180, height: 8, background: '#0E3F8C' }} />
+<Slide style={{ width: 1280, height: 720, padding: '60px', background: '#FFFFFF', position: 'relative', fontFamily: 'Arial' }}>
+  <Box style={{ flexDirection: 'column', width: '100%', height: '100%' }}>
+    <Text style={{ fontSize: 14, color: '#6B7789', letterSpacing: 1.5 }}>14 · FUTURE WORK</Text>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A2230', marginTop: 10, lineHeight: 1.2 }}>What we would run next</Text>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 10 }} />
 
-  <Box style={{ position: 'absolute', top: 214, left: 100, width: 900 }}>
-    <Text style={{ fontFamily: 'Georgia', fontSize: 54, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.2 }}>
-      Thank you
-    </Text>
-  </Box>
+    <Box style={{ marginTop: 18 }}>
+      <Table
+        style={{ width: '100%', height: 290 }}
+        defaultTextStyle={{ fontSize: 17, color: '#1A2230' }}
+        defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+        cells={[
+          [
+            { text: 'Direction', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+            { text: 'What we would change', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+            { text: 'Why this one', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } },
+          ],
+          ['Scale up the budget', 'validation 100 → 300, and 10 steps instead of 6', '150 already failed: the gate, not the data, is the constraint'],
+          [
+            { text: 'A stronger optimizer', cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'V4.1 Flash → a larger model, longer thinking, same prompt', cellStyle: { background: { color: '#F7F9FC' } } },
+            { text: 'Only 2 of 6 proposals were accepted — the optimizer may be the ceiling', cellStyle: { background: { color: '#F7F9FC' } } },
+          ],
+          ['A different attack family', 'other in-context attacks, and shot counts other than 128', 'Unknown whether this is a fact about MSJ, or about warning prompts'],
+        ]}
+      />
+    </Box>
 
-  <Box style={{ position: 'absolute', top: 322, left: 100, width: 220, height: 2, background: '#1E4FA8' }} />
+    <Box style={{ background: '#0E3F8C', padding: '28px 28px', marginTop: 28 }}>
+      <Text style={{ fontSize: 25, color: '#FFFFFF', lineHeight: 1.35 }}>
+        If you optimize at this effect size, spend compute on the validation set, not the training set.
+      </Text>
+    </Box>
 
-  <Box style={{ position: 'absolute', top: 360, left: 100, width: 1080, flexDirection: 'column', gap: 9 }}>
-    <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1E4FA8', letterSpacing: 1.4 }}>REFERENCES</Text>
-    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.5 }}>
-      Anil, C., Durmus, E., Sharma, M., et al. Many-shot Jailbreaking. Anthropic, 2024.
-    </Text>
-    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.5 }}>
-      Yang, Y., Gong, Z., Huang, W., et al. SkillOpt: Executive Strategy for Self-Evolving Agent Skills. arXiv:2605.23904, 2026.
-    </Text>
-  </Box>
-
-  <Box style={{ position: 'absolute', top: 646, left: 100, width: 1080, height: 1, background: '#D6DCE5' }} />
-
-  <Box style={{ position: 'absolute', top: 666, left: 100, width: 1080, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 15, color: '#1A2230' }}>Xiangqian WANG · DSAA 2012 · HKUST(GZ)</Text>
-    <Text style={{ fontSize: 15, color: '#6B7789' }}>December 2026</Text>
+    <Box style={{ marginTop: 18 }}>
+      <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.4 }}>
+        Two engineering moves and one open question.
+      </Text>
+    </Box>
   </Box>
 </Slide>

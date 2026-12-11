@@ -47,7 +47,7 @@
     </Box>
 
     <Box style={{ background: '#F7F9FC', borderLeft: '4px solid #1E4FA8', padding: '14px 22px', marginTop: 12, justifyContent: 'center' }}>
-      <Text style={{ fontSize: 21, color: '#0E3F8C', lineHeight: 1.3 }}>The safety of the gate comes from the shape of this number, not from the reflection model's good intentions.</Text>
+      <Text style={{ fontSize: 21, color: '#0E3F8C', lineHeight: 1.3 }}>The safety of the gate comes from the shape of this number, not from the optimizer's good intentions.</Text>
     </Box>
   </Box>
 

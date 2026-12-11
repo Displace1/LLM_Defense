@@ -50,7 +50,7 @@ y 168  ├ 内容区 → 642（474px，宽 1160）
 y 670  └ 页尾 18px
 ```
 
-## 5 页面清单（v4 · 14 页 · 2026-12-11）
+## 5 页面清单（v5 · 15 页 · 2026-12-11）
 
 > v4 变更：方法论拆成「先讲改动、再讲指标」两部分；全篇去掉 D_tr / D_sel / D_test / locus 等未解释记号，一律用自然语言（training items / validation set / 两类失败成因）。页数 13 → 14。
 
@@ -66,10 +66,11 @@ y 670  └ 页尾 18px
 | 8 | One scalar, two error types | peak | 左四象限/右公式 | 表格 | 40s |
 | 9 | Setup: three frozen roles, two disjoint pools | supporting | 三列六行表 | 表格 | 25s |
 | 10 | Results: +1.95 points, below the bar we set | peak | 表 + 配对 + 门控轨迹 | 表 + 横条 | 65s |
-| 11 | Ablation: four sibling arms | supporting | 四行表 + 双注 | 表格 | 25s |
-| 12 | Analysis: the gate is coarser than the effect | peak | 三栏（机制/测量/结论） | 深色结论块 | 50s |
-| 13 | What we would run next | supporting | 三行表 + 金句条 | 深色条 | 20s |
-| 14 | Thank you（+ 参考文献两条） | end | 极简 | 排印 | 5s |
+| 11 | Ablation: four sibling arms | supporting | 四行表（含 p）+ 左「各臂排除什么」/ 右「多小算小」+ 底部 Qwen 跨模型一行 | 表格 + 双块 + 脚注行 | 35s |
+| 12 | Analysis: real, and small — and we know why | peak | 三栏（有效 / 有限 / 为何有限），每栏「编号+大数字+细线+两段」 | 三栏 + 浅蓝结论条 | 50s |
+| 13 | An ascent on a black-box objective | peak | 左映射表 + 右三段（carries over / does not / where it stops） | 表格 + 深色条 | 40s |
+| 14 | What we would run next | supporting | 三行表（预算 / 反思模型 / 攻击族）+ 金句条 | 深色条 | 20s |
+| 15 | Thank you（+ 参考文献两条） | end | 极简 | 排印 | 5s |
 
 **术语纪律**：页面文字里不出现 D_tr / D_sel / D_test / locus / prefix / ORR 这类记号。要用就说「training items」「the validation set」「a rule overruled by the demonstrations」。缩写只在表格页脚给一次定义（TPR / FPR）。
 

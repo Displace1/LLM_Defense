@@ -1,0 +1,4 @@
+config=/hpc2ssd/JH_DATA/spooler/dsaa2012_056/qwen_msjd_k2/repo/experiments/2026-12-10_qwen4b_msjd/code/configs/a4_k2_1ep_qwen4b.yaml
+steps=6
+stopped_early=False stop_reason=epochs_done
+w_best: g=0.8613 tpr=0.9833 fpr=0.2567 f1_harm=0.8780 f1_safe=0.8447

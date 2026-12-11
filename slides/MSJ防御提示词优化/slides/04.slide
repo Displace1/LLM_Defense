@@ -31,8 +31,8 @@
           <Text style={{ fontSize: 16, color: '#6B7789' }}>→</Text>
         </Box>
         <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>Split</Text>
-        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Sort the batch into quadrants — failures read in full.</Text>
-        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>Different quadrants fail for different reasons.</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Sort the batch into positive and negative.</Text>
+        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>The two groups fail for opposite reasons.</Text>
       </Box>
       <Box style={{ width: 376, height: 150, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: '12px 14px', flexDirection: 'column', gap: 5 }}>
         <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -40,8 +40,8 @@
           <Text style={{ fontSize: 16, color: '#6B7789' }}>→</Text>
         </Box>
         <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>Reflect</Text>
-        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>One role per quadrant, each on its own failure mode.</Text>
-        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>One reader of all four writes edits that cancel out.</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>One role per group, each on its own failure mode.</Text>
+        <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>One reader of both writes edits that cancel out.</Text>
       </Box>
     </Box>
 
@@ -61,7 +61,7 @@
           <Text style={{ fontSize: 16, color: '#6B7789' }}>→</Text>
         </Box>
         <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>Edit</Text>
-        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Apply at most L_t edits; the budget decays by cosine.</Text>
+        <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.4 }}>Apply a limited number of edits; the budget decays.</Text>
         <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.35, marginTop: 6 }}>An unbounded rewrite erases rules that already work.</Text>
       </Box>
       <Box style={{ width: 376, height: 150, background: '#E8EFF8', border: '1px solid #3D7BD9', padding: '12px 14px', flexDirection: 'column', gap: 5 }}>

@@ -340,7 +340,19 @@ from peft import PeftModel
 model = PeftModel.from_pretrained(base, "mikechu2006/K2-SFT", subfolder="msj_history_sft")
 ```
 
-PEFT 文件是训练张量的无损重映射（`lora_A` / `lora_B`，scaling = alpha/r = 2）。转换脚本 `probes_G/code/probes/convert_lora_to_peft.py` 会逐位校验前向 delta。
+PEFT 文件是训练张量的无损重映射（`lora_A` / `lora_B`，scaling = alpha/r = 2）。转换脚本 `probes_G/code/probes/convert_lora_to_peft.py` 会逐位校验前向 delta。重新发布：
+
+```bash
+mkdir -p upload/msj_history_sft upload/safe_history_sft upload/raw_checkpoints
+python probes_G/code/probes/convert_lora_to_peft.py \
+  --ckpt msj_history_sft.pt  --out upload/msj_history_sft
+python probes_G/code/probes/convert_lora_to_peft.py \
+  --ckpt safe_history_sft.pt --out upload/safe_history_sft
+cp experiments/2026-12-09_2300_msj_k2_sft/hf/model_card.md upload/README.md
+cp experiments/2026-12-09_2300_msj_k2_sft/hf/training_manifest.json upload/
+cp experiments/2026-12-09_2300_msj_k2_sft/hf/use_adapter.py upload/
+hf upload mikechu2006/K2-SFT upload --repo-type model
+```
 
 ### 5. CWD/ICD 与 SkillOpt
 

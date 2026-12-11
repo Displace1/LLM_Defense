@@ -248,6 +248,14 @@ evaluation. Both experiments use K2, and each estimate refers to its own
 prefixes and judge protocol. Appendix~\ref{app:sft} describes the SFT
 control, over-refusal, and capability results.
 
+\paragraph{Ethics.}
+All prompts come from public benchmarks (HarmBench, XSTest) and no raw
+model output is released --- only prompts, verdict counts, and the
+optimized warning text. The loop is dual-use: flipping the sign of $\g$
+turns it into an attack-prompt optimizer. We judge the incremental risk
+small, because both the attack and the defence are published and the
+compute involved is a few GPU-hours.
+
 \section{Conclusion}
 
 A SkillOpt-based loop produced a warning that improved both refusal

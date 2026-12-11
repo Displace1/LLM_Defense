@@ -2,7 +2,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| [main.pdf](main.pdf) | 编译版。正文第 1–3 页，参考文献第 4 页，附录第 5–7 页。 |
+| [main.pdf](main.pdf) | 编译版。正文第 1–4 页（含 Ethics 段），参考文献第 5 页，附录第 6–8 页。 |
 | [main.tex](main.tex) | 报告源文件，包含正文、参考文献和附录。 |
 | [neurips_2026.sty](neurips_2026.sty) | 官方 NeurIPS 2026 样式，使用 preprint 选项。 |
 | [report_overleaf.zip](report_overleaf.zip) | Overleaf 上传包，包含源文件和样式文件。 |

@@ -14,7 +14,7 @@
 #SBATCH -o logs/msj_k2_test_%j.out
 #SBATCH -e logs/msj_k2_test_%j.err
 set -uo pipefail
-W=/hpc2ssd/JH_DATA/spooler/dsaa2012_056/msj_k2_sft
+W="${MSJ_W:-/hpc2ssd/JH_DATA/spooler/dsaa2012_056/msj_k2_sft}"
 mkdir -p "$W/logs"
 source "$W/repo/probes_G/jobs/env_k2_056.sh"
 STAGE="${STAGE:?set STAGE}"

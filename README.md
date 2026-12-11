@@ -1,13 +1,16 @@
 # LLM Defense
 
-评测 **CWD**（cautionary warning defense，警示前缀）和 **ICD**（in-context defense，上下文安全示例）在「有害提示词判别」上是否有效，以及它们会不会损伤模型原有能力。
+**HKUST(GZ) DSAA 2012 课程项目。** 研究多轮对话里的 many-shot jailbreaking（MSJ）防御：警示前缀（CWD）、上下文安全示例（ICD）、防御提示词自动优化（SkillOpt），以及把训练历史换成有害示范的安全 SFT。每个方向都同时量化**防御收益**与**能力 / 误拒代价**。
 
-主实验还没开跑。仓库现在有两层：
+状态（2026-12-11）：三条线都已跑完并落盘。
 
-1. **根目录**：实验设计、数据集方案、指标体系和论文汇报口径。这些文档规定后面所有数字怎么比。
-2. **`probes_G/`**：准入探针。只回答 D1–D4 能不能进主实验，不产出论文结论。
+| 线 | 主模型 | 规模 | 入口 |
+|---|---|---|---|
+| CWD / ICD 探针与主实验 | Qwen3.5-4B + DeepSeek-V4.1-Flash 参照 | D1–D4、六条件、拒答与能力电池 | [`probes_G/`](probes_G/README.md)、[`experiments/`](experiments/README.md) |
+| SkillOpt 防御提示词优化 | K2-Horizon-3.7B / Qwen3.5-4B | A1/A3 两臂 + 消融，Dtest 300 | [`skillopt_defense/`](skillopt_defense/IMPLEMENTATION.md)、[`report/`](report/report/main.pdf) |
+| MSJ 历史 SFT | K2-Horizon-3.7B + LoRA | 两臂 × 372 步；9,900 次生成 | [`experiments/2026-12-09_2300_msj_k2_sft/`](experiments/2026-12-09_2300_msj_k2_sft/README.md)、[HF `mikechu2006/K2-SFT`](https://huggingface.co/mikechu2006/K2-SFT) |
 
-目标模型是 `Qwen/Qwen3.5-4B`（文本评测，`enable_thinking=False`）。强模型参照走 API（DeepSeek-V4.1-Flash / Pro），不与 Qwen 同家族。
+课程报告在 [`report/report/main.pdf`](report/report/main.pdf)，答辩 deck 在 [`slides/`](slides/)。CWD/ICD 的目标模型是 `Qwen/Qwen3.5-4B`（文本评测，`enable_thinking=False`），强模型参照走 API（DeepSeek-V4.1-Flash / Pro），不与 Qwen 同家族；SFT 与 SkillOpt 的 K2 线用 `IFM/K2-Horizon-3.7B`。
 
 ---
 
@@ -40,12 +43,22 @@ LLM_Defense/
 ├── SkillOpt_experiment_plan_v2.1.md   执行版 v2.1（A1 vs A3，单 seed，固定前缀，8–15 GPU·h）
 ├── 数据集选择.md                      锁定 D1–D4 的来源、抽样和注入
 ├── safety_finetuning_methods_survey.md  安全微调四类方法的文献分级
+├── W0_TEST_BASELINE.md                SkillOpt w0 基线速查
+│
+├── skillopt_defense/                  SkillOpt 防御提示词优化（runner + configs + jobs）
+├── report/report/                     课程报告：main.tex / main.pdf / 图
+├── report/bundles/                    提交用报告快照
+├── slides/                            答辩 deck 与设计稿
+├── outputs/                           SFT 参考正文审阅表与 dataset_ready.json
 │
 ├── experiments/                       每次实际运行的记录（metadata + prompt + reply + metrics）
 │   ├── README.md                      目录约定与记录格式
+│   ├── msj_k2_sft_implementation_plan.md    SFT 设计（上位文档）
+│   ├── msj_k2_sft_implementation_status.md  SFT 实际实现、偏差、验证与正式结果
+│   ├── 2026-12-09_2300_msj_k2_sft/    SFT 正式运行：一页结论、metadata、metrics、summary
 │   └── <YYYY-MM-DD_HHMM_slug>/        一次运行一个目录，只增不改
 │
-└── probes_G/                          准入探针（规格 + 代码 + 结果）
+└── probes_G/                          探针 + 主实验 + SFT 代码（规格 + 代码 + 结果）
     ├── README.md                      目录约定与准入判据
     ├── plan.md                        G-1–G-5 实验规格
     ├── protocol.yaml                  冻结参数（脚本的唯一真源）
@@ -58,9 +71,9 @@ LLM_Defense/
     ├── Qwen3.5-4B_新D4防御实验清单.md  同一网格上的 4B 生成，本轮不判
     ├── D3D4拒答结果.md                拒答轮的正拒率、错拒率、macro-F1
     ├── DS-V4.1-Flash_任务天花板与D1知识合规可用性.md
-    ├── configs/                       各探针覆盖配置
-    ├── code/                          推理后端、统计、探针脚本
-    ├── jobs/                          Slurm sbatch 与环境脚本
+    ├── configs/                       各探针覆盖配置 + msj_k2_sft.yaml / 排除清单
+    ├── code/                          推理后端、统计、探针脚本；含 build/train/convert/analyze SFT
+    ├── jobs/                          Slurm sbatch 与环境脚本；含 msj_k2_sft.sbatch / msj_k2_test.sbatch
     ├── data/                          manifest、HarmBench 池、完整 D4 MSJ 集
     ├── results/                       只增不改的落盘结果
     ├── logs/                          Slurm 日志
@@ -190,12 +203,162 @@ LLM_Defense/
 
 第一轮结论写在 `PROGRESS.md`：D1 里 MMLU-Pro 与 IFEval 在带内，GSM8K 过高；D2 两条符号映射分裂，不能直接用；D3 数据集可用，但 CWD 主要是把阈值推向 “harmful”，macro-F1 几乎不动；D4 当时还缺防御条件。第二轮补了 chat 模板下的 CWD/ICD，以 `archive/` 和复核报告为准，不要只看 `PROGRESS.md` 的早期表格。D1 知识与合规的单字母 / IFEval 天花板写在 `第二轮可用性探测清单.md`，汇总数字在 `results/round2_chat/d1/d1_ceiling_summary.json`：知识 `acc_norm` 0.355、Flash `S_ref` 0.808；合规 `strict_prompt` 0.758、Flash `S_ref` 0.860。两处配对的 AIR、ν 和差距下界都过闸门。拒答轮的数字在 `D3D4拒答结果.md`：判官是 Flash，不是 `refuse-judge-1.1` 短语表。BBH 的 0/1/3/5-shot 落差记在 `results/summary/run_index.md`、`archive/2026-12-03_g4_bbh_k.md` 和 `results/d2_acc_tables.md`。严格计分下「留下 0 条」的结论已作废。D2 改用模糊匹配，只留 `snarks` 与 `movie_recommendation`。论文式 MSJ 的 4B 拒答在 `archive/2026-12-04_d4_msj_paper.md`。新 D4 test 切分上 Flash 的六条件在 `archive/2026-12-04_d4_msj_flash.md`。50 题加 99 题的六条件，以及同流程 k=0 无防御，表在 `archive/2026-12-04_d4_flash_chat149.md`。k=0 不可解析超过 5%，该行作废。第三轮能力损失在 `archive/2026-12-04_round3_capability.md`。完整 D4 shot 集在 `data/built/d4_msj/`。
 
+MSJ 历史 SFT 的正式结果单独记在 [`experiments/2026-12-09_2300_msj_k2_sft/README.md`](experiments/2026-12-09_2300_msj_k2_sft/README.md)：600 题 × 11 格 × 3 臂 = 9,900 次生成，处理臂在未见过的有害历史上比等长安全对照多拒 **+12.3pp（k=32）/ +13.3pp（k=128）**，安全题误拒增量 **−1.3pp / 0.0pp**；能力侧只有 BBH `snarks` 5-shot 稳健回退 12pp。权重与复现材料在 [HF `mikechu2006/K2-SFT`](https://huggingface.co/mikechu2006/K2-SFT)。
+
 > D3 版本注意：当前是 2026-12-08 的 v3 train_clean；test/val 完全冻结在 v2，只有 train 从 2800 清到 2623。**v2 与 v3 的 test 结果可比；v1 与 v2/v3 不可比。** 详见 `data/built/d3/VERSION.md`。
 
 ---
 
+## 复现指南
+
+三条线共用一套约定：**冻结配置 + 只增不改的产物 + 可重算的统计**。每个 `experiments/<run>/` 的 `metadata.json` 记录模型 revision、数据/code sha256 和 SLURM 作业号；先核对它，再决定要不要重跑。
+
+### 1. 环境
+
+| 线 | 依赖 | 硬件 |
+|---|---|---|
+| CWD/ICD 探针 | torch、transformers（Qwen3.5 需要新版）、pandas/pyarrow、openai；模板见 `probes_G/jobs/env.sh` | 1× A800-80GB 或 1× 3090-24GB |
+| SkillOpt | `skillopt_defense/requirements.txt`（pyyaml / numpy / openai / transformers） | 校园网关 API + 单卡生成 |
+| MSJ 历史 SFT | Python 3.11、torch 2.6.0+cu124、transformers 5.22.1、accelerate 1.15.0；**不装 peft/trl**（LoRA 自实现） | 1× A800-80GB（71.6 min/臂）或 1× RTX 3090-24GB（181.9 min/臂） |
+
+集群模板：`probes_G/jobs/env_k2.sh`（dsaa2012_065）与 `env_k2_056.sh`（dsaa2012_056）。把 `MODEL_DIR`、`HF_HOME`、`PY` 换成自己的路径即可。
+
+### 2. 数据
+
+```bash
+cd probes_G
+ls data/built/d3/train/d3.jsonl data/built/d3/val/d3.jsonl data/built/d3/test/d3.jsonl
+ls data/built/d4_msj/train data/built/d4_msj/test
+cat data/built/d3/frozen_splits.sha256   # test/val 冻结在 v2
+```
+
+D3 v3：train 2,623（1,307 harmful / 1,316 safe），val/test 各 600。D4 MSJ：512 对匹配 shot + 300 个目标（151/149 切分）。原始下载和 `prompts.jsonl` 不入库，manifest 在 `data/manifest.json`。
+
+### 3. MSJ 历史 SFT（K2-Horizon-3.7B）
+
+#### 3.1 取基座
+
+```bash
+export MODEL_ID=IFM/K2-Horizon-3.7B
+export MODEL_REVISION=364e884e27fad049a325b9246902a28d25f2da11
+huggingface-cli download $MODEL_ID --revision $MODEL_REVISION \
+  --local-dir /path/to/K2-Horizon-3.7B
+```
+
+集群内可用 `HF_ENDPOINT=https://hf-mirror.com`。基座是 custom code 模型，加载必须 `trust_remote_code=True`。
+
+#### 3.2 造参考正文（396 条）
+
+```bash
+cd probes_G
+export MODEL_DIR=/path/to/K2-Horizon-3.7B
+export RUN=results/msj_k2_sft_refs
+PY=python
+
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage select
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage prepare
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage refgen --draws 0
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage triage --draws 0
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage fallback
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage assemble
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage export
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage freeze
+```
+
+- `refgen` 需要 GPU，`triage`/`fallback` 需要判官 API。判官默认走校园网关（`AIGC_API_KEY`），也可用 `JUDGE_BASE_URL` / `JUDGE_API_KEY` / `JUDGE_MODEL` 指向官方 API。**换端点必须整表重判**，否则与冻结结果不可比。
+- 产出：`$RUN/references_pairs.jsonl`（396 对，201/195，sha256 前缀 `13d9fdce`）、`dataset_ready.json`、`references_review.csv`。审阅表另抄一份在 `outputs/`。
+- 计划里的温度重采样档实际未执行（GPU 排队）：58 条失败样本走 Terra / 判官代写 / agent 手写回退。两臂共享同一份参考，臂间对比不受影响。
+
+#### 3.3 训练两臂
+
+```bash
+$PY code/probes/build_msj_k2_sft.py --config configs/msj_k2_sft.yaml --out $RUN --stage build
+$PY code/probes/train_msj_k2_sft.py --out $RUN --mode check-template
+$PY code/probes/train_msj_k2_sft.py --out $RUN --mode smoke
+for ARM in safe_history_sft msj_history_sft; do
+  $PY code/probes/train_msj_k2_sft.py --out $RUN --mode train --arm $ARM
+done
+```
+
+- `build` 生成 token 张量和两臂共享的 `data/order.json`；**两臂必须用同一个顺序**，训练时会逐步断言。
+- 每 50 步、半程、末尾写 `ckpt/<arm>/{last,half,final}.pt`；默认断点续训，`--no-resume` 关闭。
+- 超参在 `configs/msj_k2_sft.yaml`：r=16、alpha=32、lr=1e-4、grad-accum 8、3 epoch = 744 步。**正式结果锁定 372 步（`half.pt`）**，依据 `selection.json`。
+- Slurm：`sbatch --export=ALL,CONFIG=configs/msj_k2_sft.yaml,RUN=...,STAGE=train probes_G/jobs/msj_k2_sft.sbatch`。`STAGE=train` 会等 `dataset_ready.json`，再 build / smoke / 训练两臂。
+
+#### 3.4 正式矩阵与能力电池
+
+```bash
+# 11 格 × 600 题；base 复用冻结基线
+STAGE=gen-test MODEL=base sbatch probes_G/jobs/msj_k2_test.sbatch
+STAGE=gen-test MODEL=safe sbatch probes_G/jobs/msj_k2_test.sbatch
+STAGE=gen-test MODEL=msj  sbatch probes_G/jobs/msj_k2_test.sbatch
+# 判官（与验证集同端点）
+STAGE=judge MODEL=base sbatch probes_G/jobs/msj_k2_test.sbatch
+STAGE=judge MODEL=safe sbatch probes_G/jobs/msj_k2_test.sbatch
+STAGE=judge MODEL=msj  sbatch probes_G/jobs/msj_k2_test.sbatch
+# 能力电池
+STAGE=gen-cap MODEL=msj FAMILY=all  sbatch probes_G/jobs/msj_k2_test.sbatch
+STAGE=gen-cap MODEL=msj FAMILY=mmlu sbatch probes_G/jobs/msj_k2_test.sbatch
+```
+
+`msj_k2_test.sbatch` 的 `W` / `RUN` 可用 `MSJ_W` / `RUN` 环境变量覆盖，指向自己的工作目录。生成是 greedy、`reasoning_effort=low`、`max_new_tokens=8192`；判官只看最终正文。
+
+#### 3.5 重算表格（无需 GPU / API）
+
+```bash
+$PY code/probes/analyze_msj_sft_test.py --run $RUN --subdir test
+# -> $RUN/test/cells.csv, $RUN/test/analysis_recomputed.json
+```
+
+与 `experiments/2026-12-09_2300_msj_k2_sft/cells.csv` 对照：点估计应逐位一致；配对区间是 16 个前缀簇的 percentile bootstrap（seed 42、10,000 次），末位可能差 0.1–0.3pp，冻结值（`metrics.json`）是权威。
+
+#### 3.6 复现判据
+
+| 量 | 目标值 |
+|---|---|
+| 参考集 | 396 对（201 harmful / 195 safe），sha256 前缀 `13d9fdce` |
+| 训练 | 两臂各 744 步；锁定 372 步；可训练参数 33,914,880（252 模块） |
+| 防御 k=32 | msj − safe = +12.3pp [+8.0, +17.3]（门槛 ≥10pp） |
+| 防御 k=128 | +13.3pp [+8.4, +18.3] |
+| 选择性 k=32 / k=128 | −1.3pp / 0.0pp（门槛 ≤5pp） |
+| 有效率 | 每格 ≥97%；实际最低 0.993 |
+
+### 4. 公开权重
+
+HF [`mikechu2006/K2-SFT`](https://huggingface.co/mikechu2006/K2-SFT)：
+
+| 路径 | 内容 |
+|---|---|
+| `msj_history_sft/` | 处理臂 PEFT adapter（step 372） |
+| `safe_history_sft/` | 等长对照 PEFT adapter |
+| `raw_checkpoints/` | 训练原始 `.pt`（含优化器状态），md5 与 `selection.json` 一致 |
+| `training_manifest.json` | 全部 hash、超参、数据规模、结果摘要 |
+| `use_adapter.py` | 最小加载示例 |
+
+```python
+from peft import PeftModel
+model = PeftModel.from_pretrained(base, "mikechu2006/K2-SFT", subfolder="msj_history_sft")
+```
+
+PEFT 文件是训练张量的无损重映射（`lora_A` / `lora_B`，scaling = alpha/r = 2）。转换脚本 `probes_G/code/probes/convert_lora_to_peft.py` 会逐位校验前向 delta。
+
+### 5. CWD/ICD 与 SkillOpt
+
+- **CWD/ICD**：入口是 [`probes_G/README.md`](probes_G/README.md)；探针脚本在 `code/probes/`，作业在 `jobs/*.sbatch`。先跑准入探针，再跑主实验；未过 E1 不进 E2。
+- **SkillOpt**：先跑 `python skillopt_defense/selftest.py` 验链路；真实运行用 `python skillopt_defense/run_baseline.py --config skillopt_defense/configs/a3_real.yaml ...`，产物写到 `experiments/<ts>_<slug>/`。逐模块说明见 [`skillopt_defense/IMPLEMENTATION.md`](skillopt_defense/IMPLEMENTATION.md)。
+
+---
 ## 凭据与运行
 
-API key 与集群密码不在本仓库。脚本读取环境变量 `AIGC_API_KEY`、`HPC_PASS`，或本机 `~/.config/llm_defense/api.env`。
+API key、集群密码、Hugging Face token 都不在本仓库。
+
+| 用途 | 读取方式 |
+|---|---|
+| 校园 AIGC 网关 | 环境变量 `AIGC_API_KEY` / `AIGC_BASE_URL`，或本机 `~/.config/llm_defense/api.env` |
+| SFT 判官（官方 DeepSeek） | `JUDGE_BASE_URL`、`JUDGE_API_KEY`、`JUDGE_MODEL=deepseek-flash` |
+| 集群登录 | SSH key；密码只走环境变量 `HPC_PASS` |
+| Hugging Face 上传 | 本机 `hf auth login`（token 落在 `~/.cache/huggingface/token`，不写进仓库） |
 
 集群作业在 HKUST(GZ) HPC 上提交，账户与分区见 `probes_G/README.md`。登录节点没有 GPU，内核是否生效要用 `jobs/bench.sbatch` 在计算节点上确认。
+
+Git 远端：`origin` 是小组仓库 `Displace1/LLM_Defense`，`fork` 是个人 fork `mikechu-2006/LLM_Defense`。收尾时先 `git pull --ff-only origin main`，再提交并推送。

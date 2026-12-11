@@ -67,5 +67,9 @@
 | `metrics.json` | 三臂 11 格、33 组配对区间、门槛判定、能力电池、MMLU 位置先验 |
 | `cells.csv` | 11 格三臂拒答率与有效数 |
 | `summary.md` | 详细报告 |
+| `capability.md` | 能力电池完整表（ICL / BBH / MMLU 位置先验） |
+| `hf/` | 发布到 Hugging Face 的模型卡、`training_manifest.json`、加载示例（源文件） |
+
+复现步骤见根目录 [`README.md`](../../README.md) 的「复现指南」§3。两臂 PEFT adapter、原始 `.pt` 与 `training_manifest.json` 已发布在 [HF `mikechu2006/K2-SFT`](https://huggingface.co/mikechu2006/K2-SFT)。
 
 原始 prompt / reply / judge 含真实有害文本，按目录约定不进 git；路径与 hash 见 `metadata.json` 的 `artifacts_on_cluster`。

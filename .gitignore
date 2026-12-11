@@ -54,3 +54,16 @@ experiments/*/*/*/prompts.jsonl.gz
 # reads as a Stripe key, so the raw traces stay local (metrics and judge calls
 # for the same arms are tracked).
 experiments/from_cluster/2026-12-10_qwen4b_msjd/*/traces/e1_s02_train.jsonl
+
+# Local scratch and model weights. The SFT adapters are published on the Hub
+# (mikechu2006/K2-SFT); keeping .pt/.safetensors out of git stops a 200 MB
+# checkpoint from entering history by accident.
+.pytest_cache/
+.tmp_analysis/
+.hf_staging/
+*.pt
+*.safetensors
+
+# SFT run artifacts stay on the cluster; only the frozen summaries are tracked
+# under experiments/2026-12-09_2300_msj_k2_sft/.
+probes_G/results/msj_k2_sft_refs/

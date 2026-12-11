@@ -1,6 +1,7 @@
 #!/bin/bash
 # K2-Horizon 3.7B environment on the dsaa2012_056 spooler (test + capability phase).
-W=/hpc2ssd/JH_DATA/spooler/dsaa2012_056/msj_k2_sft
+# Override MSJ_W to reproduce outside the original spooler.
+W="${MSJ_W:-/hpc2ssd/JH_DATA/spooler/dsaa2012_056/msj_k2_sft}"
 export PROBE_ROOT="$W/repo/probes_G"
 export RUN="${RUN:-$W/results/msj_k2_sft_refs}"
 export MSJ_BASELINE="$W/repo/baseline_matrix"

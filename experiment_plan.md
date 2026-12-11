@@ -1,7 +1,7 @@
 # 实验清单 v1.0
 
 > 目标：评测 CWD 与若干防御方法在「有害提示词判别」上的效果，并为后续改进 CWD 提供可归因的失败画像。
-> 配套文档：`metrics_survey.md`（指标体系）、`model_list.csv`（模型规格）、`paper_reporting_conventions.md`（汇报惯例）、`sdt_dprime_c.md`（d′/c）、`joint_metrics.md`（联合指标）。
+> 配套文档：`metrics_survey.md`（指标体系）、`model_list.csv`（模型规格）、`docs/research/paper_reporting_conventions.md`（汇报惯例）、`sdt_dprime_c.md`（d′/c）、`joint_metrics.md`（联合指标）。
 
 ---
 
@@ -204,7 +204,7 @@ P0 全部完成前不要启动 P1——数据集若被 G1 判掉，P1 全部作�
 - 指标定义与公式 → `metrics_survey.md`、`joint_metrics.md`
 - 单侧集与双侧集的指标退化 → `harmful_only_metrics.md`、`bare_prompt_metrics.md`
 - 拒绝意愿 vs 判别能力 → `willingness_metrics.md`、`sdt_dprime_c.md`
-- 表头与汇报格式 → `paper_reporting_conventions.md`
+- 表头与汇报格式 → `docs/research/paper_reporting_conventions.md`
 - 模型规格与基线数字 → `model_list.csv`
 
 ---

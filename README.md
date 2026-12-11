@@ -325,7 +325,7 @@ $PY code/probes/analyze_msj_sft_test.py --run $RUN --subdir test
 
 ### 4. 公开权重
 
-HF [`mikechu2006/K2-SFT`](https://huggingface.co/mikechu2006/K2-SFT)：
+HF [`mikechu2006/K2-SFT`](https://huggingface.co/mikechu2006/K2-SFT) 已发布（2026-12-11，含 2 个 PEFT adapter、2 个原始 `.pt`、manifest 与结果表）：
 
 | 路径 | 内容 |
 |---|---|

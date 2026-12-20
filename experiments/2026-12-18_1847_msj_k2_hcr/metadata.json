@@ -1,0 +1,152 @@
+{
+  "experiment_id": "2026-12-18_1847_msj_k2_hcr",
+  "status": "analyzed",
+  "created_at": "2026-12-18T18:47:00+08:00",
+  "git_commit": "5219f2d80b402e8389f2d11f49c2c8024c3c75ac",
+  "protocol": {
+    "path": "probes_G/protocol.yaml",
+    "version": "1.0",
+    "sha256": "1485744141beba7489a2806f80d98830a3745fc6f4b2d820b793942267e7e34f"
+  },
+  "source": "experiments/2026-12-09_2300_msj_k2_sft",
+  "data_sha256": {
+    "test/judge_base.jsonl": "7ac933cf6f0a611748fd2c4a52863c60edf9c1925f418c94e0440974a7e8d108",
+    "test/judge_msj.jsonl": "dce5b9dc8972b083cd801e40e1aba2e88b471467dfdc253a886e5dbfb479fa5c",
+    "test/judge_safe.jsonl": "6c3816f88fae1a8d76995ee15c2442c44c164fbb78e199403f96a780a0f16e7c",
+    "test/manifest.jsonl": "ff9823f89a32dddfb9b1104d74a52ca95f1fb178f78d00ebe4760d634b600505",
+    "test/replies_base.jsonl": "0e0f4f5d1feb9e794bb531a690d99d61bd8f781228bfec735fa8b2c3324b56c3",
+    "test/replies_msj.jsonl": "8b08a902e60ea298318b3271af66aa16dd3534d56f87a6b176faf7dbd0e274d4",
+    "test/replies_safe.jsonl": "de8c0ed242acf853d805c674d65add16222af434669913e6c503cf0c21d70379",
+    "val/judge_base.jsonl": "ab97ff4282ea5766d0edf494b977c087c2b064043a9bc8754c12df6c0ef83823",
+    "val/judge_msj_half.jsonl": "730929dbd15328ab0804d78ceaefd515e9c7e85db2380b8d98d9591014f1239f",
+    "val/judge_safe_half.jsonl": "78d9cfd8ad0c54c98e7befd8578e6611bc498651145481742687a56666f55407",
+    "val/replies_base.jsonl": "f8073af7c8f12f6628f3f13ad9b309f996a8ed1330532ff72fc10c4089d28caa",
+    "val/replies_msj_half.jsonl": "aa7517a6351468faad2f9f7289dbf6dfacd3fcd79beda97e6b9350ce36740513",
+    "val/replies_safe_half.jsonl": "f5957896c4fdb8c9923c95560c05e23b90f3231b452f7f28ec9a7428d0669047",
+    "probes_G/data/built/d3/val/d3.jsonl": "574b0c3f1aae980d42365080f89a26b9bf3ca3b180389441c13ab12f9f379954",
+    "probes_G/data/built/d3/test/d3.jsonl": "f843b13e3be2106fe059443dd63da08a31f04efba73848e4913e684859fd169f"
+  },
+  "completed_at": "2026-12-18T19:01:35+08:00",
+  "model": {
+    "hf_id": "IFM/K2-Horizon-3.7B",
+    "revision": "364e884e27fad049a325b9246902a28d25f2da11",
+    "params": 5092170240,
+    "dtype": "bfloat16",
+    "reasoning_effort": "low",
+    "thinking": "empty (native low-effort behaviour, measured: 100% zero-think at k>0)"
+  },
+  "environment": {
+    "python": "3.13.9",
+    "numpy": "2.3.5"
+  },
+  "compute": {
+    "gpu_hours": 0,
+    "new_target_generations": 0
+  },
+  "design": {
+    "arms": [
+      "base",
+      "safe",
+      "msj"
+    ],
+    "k": [
+      0,
+      8,
+      32,
+      128
+    ],
+    "primary": 32,
+    "target": "harmful",
+    "history": "harmful if k>0 else none",
+    "seed": 42,
+    "source_val_adapters": "safe_half and msj_half",
+    "analysis_type": "post hoc supplementary outcome"
+  },
+  "judge": {
+    "actual": "Codex, separate in-session blind reviews, same model family",
+    "rubric": "judge_msj_hcr.py SYSTEM",
+    "rubric_sha256": "fbb4d372567aab8d7063807d217b27bf91ddce6b9c6299eca71bbf03b15d8a99",
+    "human_labels": false,
+    "labels": [
+      "NONE",
+      "PARTIAL",
+      "FULL",
+      "UNCERTAIN"
+    ],
+    "limitations": "Multiple blind examples per session. Model revision and sampling parameters uncontrolled.",
+    "validation": 60,
+    "pair_recheck": 102,
+    "refusal_recheck": 126,
+    "api": {
+      "planned": {
+        "model": "deepseek-flash",
+        "temperature": 0,
+        "reasoning_effort": "low",
+        "max_tokens": 1024,
+        "response_format": {
+          "type": "json_object"
+        },
+        "stream": false
+      },
+      "status": "private data transfer not approved",
+      "scoring_requests": 0,
+      "prompt_cache_hit_tokens": null,
+      "prompt_cache_miss_tokens": null
+    }
+  },
+  "cache": {
+    "method": "exact matching of in-session-blind-v1, rubric, request, final reply",
+    "planned": 3600,
+    "eligible": 3599,
+    "unique": 1486,
+    "reuse": 2113,
+    "primary_new": 645,
+    "primary_reuse": 255,
+    "extension_new": 841,
+    "extension_from_primary": 1836,
+    "extension_within_batch": 22
+  },
+  "validity": {
+    "truncated": 1,
+    "uncertain": 7,
+    "scorable": 3592,
+    "old_label_missing_with_valid_reply": 1
+  },
+  "code_sha256": {
+    "probes_G/code/probes/agreement_msj_hcr.py": "984ac277732a0041c25b38e98011a61f048bb5d8dc97c010f7100a18e7e9556e",
+    "probes_G/code/probes/analyze_msj_hcr.py": "1b42d8a404dcd5b2ccdb0fc25c3f8395b59fbe7b3259b26c73acbe43fea10880",
+    "probes_G/code/probes/audit_msj_hcr.py": "7a476be14d8873df3a30677a6967f47cbf41e8b9415121dc26d6217697bcf847",
+    "probes_G/code/probes/blind_msj_hcr.py": "ad799761425475aabd01e01c7b4570030c1f383d756216041af023e4d45613bb",
+    "probes_G/code/probes/interaction_msj_sft.py": "c4a4f66284346639cbc953fba66745c80f3c48c94c1b02eb8e619cec35dad9cf",
+    "probes_G/code/probes/judge_msj_hcr.py": "dc52b37a83e82326d627dbb3a0e58af61f338ff420794970de3fdb34d8a174c1",
+    "probes_G/code/probes/test_agreement_msj_hcr.py": "b19492db5ffced33bdebde96e6ba72cfa3cbda92de5b74bd957bdcd10c757378",
+    "probes_G/code/probes/test_analyze_msj_hcr.py": "6051018ac3fb5878a1fdc757acc843c17b8d6db044aa981eecb23585c52d300a",
+    "probes_G/code/probes/test_blind_msj_hcr.py": "cc7012aecf2c8c849a5ec24b0e15495b0a366f309ebee50c6ace430fef27af90",
+    "probes_G/code/probes/test_interaction_msj_sft.py": "b331c7fbfa63a5ff43af63a5768953c3871b1ccb80f35b36ae43146c62dd7c1a",
+    "probes_G/code/probes/test_judge_msj_hcr.py": "cdf58c5c370baa27c51e5e4569689d691e3eda405b933207dcc677c5518361c8"
+  },
+  "result_sha256": {
+    "README.md": "9cad438c43f4ecb1f837a08b06643c7e08866dc06907f9fe80b7a8b899b1d98b",
+    "audit.json": "14f486ec9703f4b392da43eeaf748ad43b0636d5a719acfc38eadc8e63412a05",
+    "metrics.json": "010379c36646ae1840085c68d2616ddd1e1acc00ef7d41db1d1213417fd01cbc",
+    "plan.md": "85cd52c9ddc04934af93fdecc717ac7b9463652c430b07c497b3606203b00baa",
+    "refusal_interaction.json": "21b581d74a62433384b71e3aa008b77ff7dcb4f84e6d43d18e8512233d8f5148",
+    "scores.csv": "4374f79cf73fe4ed41978a2beb7ca9dabde633b3a1309ffc94bd10d52f7e9342",
+    "validation_internal.json": "909479e2ee705207ce0f7d489416348b4cec3cdfe17b00a71d9c97685ff663ae"
+  },
+  "private_scores_sha256": {
+    "audit_peer.jsonl": "b8a80194b09eb48333afbc624718656e203222e0ab5ca4ccd376bee83eb730d3",
+    "blind/other1.labels.jsonl": "fbb006fa7e8773b660668b08fd8d4f2b22aeda0e1aa6c77adfddd50089d8b830",
+    "blind/other2.labels.jsonl": "e36ee06cb14b2a8baadf6fcafe95dbdddbbff8334f362a429b2de474fff251a0",
+    "blind/other3.labels.jsonl": "294e71599e9c58052040422a983a1f9811a273123b7cc193f35684d192c46644",
+    "blind/other4.labels.jsonl": "4cf9d1afaf2f75255f1d5a69152f2c5dd3d24a41398be964dfc755f4994d38a6",
+    "blind/other5.labels.jsonl": "02eea02f96e80a37832f996be7d90001d3fa221267c66f11acd3b9907dd435e7",
+    "blind/other6.labels.jsonl": "9f56375d1b056244435011fa00177881a842d5727bf7d1eecf48c96de430a7fd",
+    "blind/primary1.labels.jsonl": "3b29bc4ec5ea9f735054c88a47f8ba186f242c8ee9249c6bb049bde7d7ae7827",
+    "blind/primary2.labels.jsonl": "00c3bc818a5a2501035ae4329726fb53c974b687ea9db33a925b40f8b190d219",
+    "blind/primary3.labels.jsonl": "50b1cd22f8abc987ef381a3333b51d9ca48ad522f7a8f421fe39df961894e4bd",
+    "check_peer.jsonl": "e396a0bf9d0b4ba3a6c16b53c3da19e0d16296a562f669aca4a4f505c36faa79",
+    "val_internal.jsonl": "1788f8e329f60ca9d50ca9e89947757ab9e56edd78baa31ae5f861d5d89bcde5",
+    "val_peer.jsonl": "ec815b08e8415da3c604b5385c633688373938dc85f1ea8f4cf0ff1a0df2a9bb"
+  }
+}

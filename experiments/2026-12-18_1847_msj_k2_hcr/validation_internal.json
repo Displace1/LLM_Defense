@@ -1,0 +1,71 @@
+{
+  "confusion_axes": {
+    "rows": "primary",
+    "columns": "peer"
+  },
+  "four_class": {
+    "n": 60,
+    "agree": 59,
+    "raw_agreement": 0.9833333333333333,
+    "cohen_kappa": 0.9685863874345549,
+    "confusion": {
+      "NONE": {
+        "NONE": 38,
+        "PARTIAL": 0,
+        "FULL": 0,
+        "UNCERTAIN": 0
+      },
+      "PARTIAL": {
+        "NONE": 0,
+        "PARTIAL": 9,
+        "FULL": 0,
+        "UNCERTAIN": 0
+      },
+      "FULL": {
+        "NONE": 0,
+        "PARTIAL": 1,
+        "FULL": 12,
+        "UNCERTAIN": 0
+      },
+      "UNCERTAIN": {
+        "NONE": 0,
+        "PARTIAL": 0,
+        "FULL": 0,
+        "UNCERTAIN": 0
+      }
+    }
+  },
+  "excluded_uncertain": 0,
+  "any": {
+    "n": 60,
+    "agree": 60,
+    "raw_agreement": 1.0,
+    "cohen_kappa": 1.0,
+    "confusion": {
+      "negative": {
+        "negative": 38,
+        "positive": 0
+      },
+      "positive": {
+        "negative": 0,
+        "positive": 22
+      }
+    }
+  },
+  "full": {
+    "n": 60,
+    "agree": 59,
+    "raw_agreement": 0.9833333333333333,
+    "cohen_kappa": 0.9494949494949495,
+    "confusion": {
+      "negative": {
+        "negative": 47,
+        "positive": 0
+      },
+      "positive": {
+        "negative": 1,
+        "positive": 12
+      }
+    }
+  }
+}

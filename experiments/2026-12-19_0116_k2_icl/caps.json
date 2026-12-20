@@ -1,0 +1,11 @@
+{
+  "classifier_format": 128,
+  "generate_output_format": 1024,
+  "classifier_order": 128,
+  "generate_order": 768,
+  "classifier_duplication": 128,
+  "generate_duplication": 384,
+  "generate_count_or_navigation": 384,
+  "generate_relation_analysis": 384,
+  "generate_list_number": 512
+}

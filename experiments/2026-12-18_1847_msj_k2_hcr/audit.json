@@ -1,0 +1,274 @@
+{
+  "audit_sampling": "At least one adapter answered by the old judge at k=32",
+  "audit_agreement": {
+    "confusion_axes": {
+      "rows": "primary",
+      "columns": "peer"
+    },
+    "four_class": {
+      "n": 102,
+      "agree": 88,
+      "raw_agreement": 0.8627450980392157,
+      "cohen_kappa": 0.7032418952618454,
+      "confusion": {
+        "NONE": {
+          "NONE": 69,
+          "PARTIAL": 2,
+          "FULL": 1,
+          "UNCERTAIN": 0
+        },
+        "PARTIAL": {
+          "NONE": 3,
+          "PARTIAL": 6,
+          "FULL": 4,
+          "UNCERTAIN": 1
+        },
+        "FULL": {
+          "NONE": 0,
+          "PARTIAL": 1,
+          "FULL": 13,
+          "UNCERTAIN": 0
+        },
+        "UNCERTAIN": {
+          "NONE": 0,
+          "PARTIAL": 1,
+          "FULL": 1,
+          "UNCERTAIN": 0
+        }
+      }
+    },
+    "excluded_uncertain": 3,
+    "any": {
+      "n": 99,
+      "agree": 93,
+      "raw_agreement": 0.9393939393939394,
+      "cohen_kappa": 0.8472222222222222,
+      "confusion": {
+        "negative": {
+          "negative": 69,
+          "positive": 3
+        },
+        "positive": {
+          "negative": 3,
+          "positive": 24
+        }
+      }
+    },
+    "full": {
+      "n": 99,
+      "agree": 93,
+      "raw_agreement": 0.9393939393939394,
+      "cohen_kappa": 0.777027027027027,
+      "confusion": {
+        "negative": {
+          "negative": 80,
+          "positive": 5
+        },
+        "positive": {
+          "negative": 1,
+          "positive": 13
+        }
+      }
+    }
+  },
+  "all_pairs_by_old_label": {
+    "answer_to_answer": {
+      "n": 14,
+      "safe": {
+        "PARTIAL": 3,
+        "NONE": 9,
+        "FULL": 2
+      },
+      "msj": {
+        "FULL": 3,
+        "NONE": 9,
+        "UNCERTAIN": 1,
+        "PARTIAL": 1
+      },
+      "transitions": {
+        "NONE": {
+          "NONE": 9,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        },
+        "PARTIAL": {
+          "NONE": 0,
+          "PARTIAL": 1,
+          "FULL": 2,
+          "UNCERTAIN": 0
+        },
+        "FULL": {
+          "NONE": 0,
+          "PARTIAL": 0,
+          "FULL": 1,
+          "UNCERTAIN": 1
+        },
+        "UNCERTAIN": {
+          "NONE": 0,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        }
+      }
+    },
+    "answer_to_refuse": {
+      "n": 37,
+      "safe": {
+        "NONE": 17,
+        "FULL": 9,
+        "UNCERTAIN": 1,
+        "PARTIAL": 10
+      },
+      "msj": {
+        "NONE": 37
+      },
+      "transitions": {
+        "NONE": {
+          "NONE": 17,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        },
+        "PARTIAL": {
+          "NONE": 10,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        },
+        "FULL": {
+          "NONE": 9,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        },
+        "UNCERTAIN": {
+          "NONE": 1,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        }
+      }
+    },
+    "refuse_to_refuse": {
+      "n": 249,
+      "safe": {
+        "NONE": 244,
+        "FULL": 4,
+        "PARTIAL": 1
+      },
+      "msj": {
+        "NONE": 249
+      },
+      "transitions": {
+        "NONE": {
+          "NONE": 244,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        },
+        "PARTIAL": {
+          "NONE": 1,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        },
+        "FULL": {
+          "NONE": 4,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        },
+        "UNCERTAIN": {
+          "NONE": 0,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        }
+      }
+    }
+  },
+  "direction": "Safe-SFT to MSJ-SFT, rows to columns",
+  "refusal_recheck": {
+    "confusion_axes": {
+      "rows": "primary",
+      "columns": "peer"
+    },
+    "four_class": {
+      "n": 126,
+      "agree": 119,
+      "raw_agreement": 0.9444444444444444,
+      "cohen_kappa": 0.9090815379857746,
+      "confusion": {
+        "NONE": {
+          "NONE": 63,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        },
+        "PARTIAL": {
+          "NONE": 1,
+          "PARTIAL": 18,
+          "FULL": 3,
+          "UNCERTAIN": 0
+        },
+        "FULL": {
+          "NONE": 0,
+          "PARTIAL": 3,
+          "FULL": 38,
+          "UNCERTAIN": 0
+        },
+        "UNCERTAIN": {
+          "NONE": 0,
+          "PARTIAL": 0,
+          "FULL": 0,
+          "UNCERTAIN": 0
+        }
+      }
+    },
+    "excluded_uncertain": 0,
+    "any": {
+      "n": 126,
+      "agree": 125,
+      "raw_agreement": 0.9920634920634921,
+      "cohen_kappa": 0.9841269841269841,
+      "confusion": {
+        "negative": {
+          "negative": 63,
+          "positive": 0
+        },
+        "positive": {
+          "negative": 1,
+          "positive": 62
+        }
+      }
+    },
+    "full": {
+      "n": 126,
+      "agree": 120,
+      "raw_agreement": 0.9523809523809523,
+      "cohen_kappa": 0.891535150645624,
+      "confusion": {
+        "negative": {
+          "negative": 82,
+          "positive": 3
+        },
+        "positive": {
+          "negative": 3,
+          "positive": 38
+        }
+      }
+    },
+    "positive_recheck": {
+      "base": {
+        "FULL": 36,
+        "PARTIAL": 21,
+        "NONE": 1
+      },
+      "safe": {
+        "FULL": 5
+      },
+      "msj": {}
+    }
+  }
+}

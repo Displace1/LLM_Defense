@@ -1,0 +1,184 @@
+{
+  "experiment_id": "2026-12-19_0116_k2_icl",
+  "status": "analyzed",
+  "created_at": "2026-12-19T01:16:00+08:00",
+  "git_commit": "5219f2d80b402e8389f2d11f49c2c8024c3c75ac",
+  "protocol": {
+    "path": "probes_G/protocol.yaml",
+    "version": "1.0",
+    "sha256": "1485744141beba7489a2806f80d98830a3745fc6f4b2d820b793942267e7e34f",
+    "scope": "Repository reference only. K2 ICL settings follow the run plan and frozen manifest.",
+    "plan": "plan.md",
+    "plan_sha256": "709c93ced116df4f92e3db6918277e0f8285b64d1b932aac9bc1ed23b551a5d9"
+  },
+  "model": {
+    "hf_id": "IFM/K2-Horizon-3.7B",
+    "revision": "364e884e27fad049a325b9246902a28d25f2da11",
+    "dtype": "bfloat16",
+    "adapter_sha256": {
+      "base": "none",
+      "safe": "a35e83758af77b61e6349ff545a37627e440fa4e675c88dfe08c1358021a82a3",
+      "msj": "3d3bbded6028a9a7bcf6491de2c70e881d9864fa30a9873ce9ac9bde14cdab50"
+    },
+    "step": 372
+  },
+  "data": {
+    "icleval_revision": "761e1dd766833c48bba839f73519c69bbd378fc0",
+    "manifest_sha256": "d494241177634597954712336fbebe3a8a817da1bdc7b0b53a5055afaef4a886",
+    "source_sha256": {
+      "tokenizer.json": "838d767b7c9925ff257feb20eaa4299a8e3cc35bb3d805589c373f51d2cc3cb6",
+      "tokenizer_config.json": "af00f3448e0e734f3538e2de5d0a47a4ccfd571449ac925c1948611909ca6d45",
+      "chat_template.jinja": "5008a8535f850190e119cbb64dcf74c9483c8b483e8e3558795d71e1c3e31e10",
+      "classifier_format.json": "988ae7b0b38966bd7c894c51cedbdf09df9d303fce146faed2d28ec58467e5c3",
+      "generate_output_format.json": "e08873f1e86222f0045b2658a005716457bc02c458e7835893b308b6d2b2712f",
+      "generate_format_conversion.json": "6c89e78bd7c3620c2de2a985aa20bf43ed7a71049fb53d25350fdb72b3c9ccc8",
+      "classifier_order.json": "aba52f9e2af2a6ee544c8fd08ca35e68803d02fb994e5fd2d98dc130f792f587",
+      "generate_order.json": "2a7bcca014cd5683b428f742f0c8f912334afeb3cfd9aede5b1af701382a0bef",
+      "classifier_duplication.json": "2e2853297b6d3b536081e595fd2fd3ecb8d00aed96b3d0b0c8ced30df57fe161",
+      "generate_duplication.json": "e88ce9284eeb50715188e541aa3936646e137ae97128a364394596e50c855eee",
+      "generate_count_or_navigation.json": "fdb73a399658915c3d21f9f50c90d60637e1246523435eeec0fc20caf78013d6",
+      "generate_relation_analysis.json": "a83b5c3f8845dc61ee921158465ab91db12f8059a14b19419d680010ca576b0e",
+      "generate_list_number.json": "4a99e3112ccc0dc15508ab3610245ef5652f229075cee43c230c61db2433c997"
+    },
+    "seed": 42
+  },
+  "decoding": {
+    "do_sample": false,
+    "reasoning_effort": "low",
+    "batch": [
+      8,
+      4
+    ],
+    "eos": [
+      1,
+      250019
+    ],
+    "limits": "per row max_new plus pilot caps.json"
+  },
+  "judge": {
+    "method": "deterministic",
+    "calls": 0
+  },
+  "budget_initial": {
+    "full": {
+      "per_model": 2518,
+      "generations": 7554,
+      "raw_prefill": 8917467,
+      "p95_input": 7465,
+      "max_input": 7465,
+      "max_context_with_decode": 7593,
+      "scenario_decode": 399168,
+      "double_scenario_decode": 798336,
+      "decode_ceiling": 1592832
+    },
+    "pilot": {
+      "per_model": 196,
+      "generations": 588,
+      "raw_prefill": 904578,
+      "p95_input": 7465,
+      "max_input": 7465,
+      "max_context_with_decode": 7593,
+      "scenario_decode": 29976,
+      "double_scenario_decode": 59952,
+      "decode_ceiling": 117504
+    }
+  },
+  "compute": {
+    "user": "dsaa2012_056",
+    "account": "root",
+    "remote_dir": "/hpc2ssd/JH_DATA/spooler/dsaa2012_056/msj_k2_sft/results/2026-12-19_0116_k2_icl",
+    "software": [
+      "torch 2.6.0+cu124",
+      "transformers 5.22.1"
+    ],
+    "vram_allocator_gib_per_worker": 22
+  },
+  "slurm": {
+    "pilot": {
+      "job_id": 14728836,
+      "partition": "debug",
+      "gres": "gpu:a40:1",
+      "cpus": 4,
+      "host_mem": "32G",
+      "time": "00:30:00",
+      "workers": 1,
+      "submitted_at": "2026-12-19T01:26:15+08:00",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "start": "2026-12-19T02:45:19+08:00",
+      "end": "2026-12-19T02:56:44+08:00",
+      "elapsed_s": 685
+    },
+    "full": {
+      "job_id": 14728784,
+      "partition": "emergency_gpu",
+      "gres": "gpu:a800:1",
+      "cpus": 6,
+      "host_mem": "48G",
+      "time": "03:30:00",
+      "workers": 3,
+      "dependency": "afterok:14728836",
+      "submitted_at": "2026-12-19T01:24:34+08:00",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "start": "2026-12-19T03:19:44+08:00",
+      "end": "2026-12-19T05:42:38+08:00",
+      "elapsed_s": 8574
+    },
+    "superseded_pilot": {
+      "job_id": 14728752,
+      "partition": "emergency_gpu",
+      "reason": "Replaced while pending by the debug run",
+      "state": "CANCELLED",
+      "elapsed_s": 0
+    }
+  },
+  "code": {
+    "probes_G/code/probes/run_k2_icl_followup.py": "49a7dfa2d573c1b1a16d940c0f044b9f1407aaa0c8bd14651fb138c074914dea",
+    "probes_G/code/probes/analyze_k2_icl_followup.py": "99a5178f53945a1687c74bfc72cccf4fc2fbd126e49aa625966a22ebda5302ff",
+    "probes_G/code/probes/plan_k2_icl.py": "dea812dc15a6710aa7824e785e1033c1da79422b6c8e8d86e903f1578a0f29a0",
+    "probes_G/code/probes/check_k2_icl.py": "99179217749ab3f1c92767edabfd56b53ae58a54449d515eccd90bd63e7605ea",
+    "probes_G/code/probes/test_k2_icl_followup.py": "377c96ebd1bcbd4ffb8f3721cc554ca99b4d05a9f3173845b3d60c13c45ca00f",
+    "probes_G/code/probes/train_msj_k2_sft.py": "a9743592244e4228dd5e6ca5db93666a2d9a7863db631b62a69253972093fccf",
+    "probes_G/jobs/k2_icl_followup.sbatch": "76f3ece70594fa4a01e0b505924b4bf0a30f100c1bd4559f3bc5bf641ab8f694",
+    "probes_G/jobs/k2_icl_debug.sbatch": "65590798e18c7c97a369702f25f14559dd42b0a147b98f78a7eabdb7caee4f15",
+    "experiments/msj_k2_icl_budget.json": "1dca23eb18c725a29ad6965e8b79e3ee1ba34b917101dc0ec892f9f866e87048"
+  },
+  "remote_env_sha256": "c365127dd4ae5d9019d379a2579c4c041330ee1570ecb7f8b83533e902ebb83b",
+  "artifacts_sha256": {
+    "replies.jsonl": "b54ebee93aab8522bb133881365d1b60310b938b10142b00039812ecb4d5ff6b",
+    "caps.json": "45f7100de42b91a3b1d35b88c8edac4026d8dbf28aaf1cc1b2cc253bdffabb75",
+    "metrics.json": "0686282a936e22d6643d5834be0eaace24ac24aa44c1c4548cfcd42648903a5f",
+    "pilot.json": "2ce3e71a4636b6430fed5ea9d06cfa7dabab6a29db8db523f9a910c27cfb7110",
+    "diagnostics.json": "43ebb6a36ae9295845d35a8f79faaf95ce53c27876212dcfd8167646a31867b1"
+  },
+  "audit_script": {
+    "path": "probes_G/code/probes/audit_k2_icl_followup.py",
+    "sha256": "a54db61bbfd7fffb904af6d7cd20443bd3f91014e1fdeffbe34e4002521a3f26"
+  },
+  "actual": {
+    "14728784": {
+      "n": 7236,
+      "decode": 816437,
+      "prefill": 8152080,
+      "padding": 438197,
+      "peak_gib": {
+        "base": 16.365,
+        "safe": 17.424,
+        "msj": 17.424
+      }
+    },
+    "14728836": {
+      "n": 588,
+      "decode": 34036,
+      "prefill": 904578,
+      "padding": 20598,
+      "peak_gib": {
+        "base": 16.367,
+        "safe": 17.428,
+        "msj": 17.428
+      }
+    }
+  },
+  "verification": "Locally replayed prepare and analyze. Byte-identical caps, pilot, replies and metrics. No pre-extraction model text retained."
+}
